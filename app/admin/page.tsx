@@ -336,7 +336,7 @@ export default function AdminPage() {
       <Navbar />
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
         {/* Admin Header */}
-        <div className="flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-slate-950 via-rose-950 to-brand-950 p-6 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
+        <div className="dz-hero-bg flex flex-col gap-4 rounded-2xl border border-zinc-800 p-6 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-300">
               <ShieldCheck className="h-3.5 w-3.5" /> DEVZARD PLATFORM CONTROL
@@ -347,10 +347,16 @@ export default function AdminPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setAddStoreOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300">
+            <button
+              onClick={() => setAddStoreOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-4 py-2.5 text-xs font-bold text-black transition hover:bg-sky-400"
+            >
               <Plus className="h-4 w-4" /> Add Website
             </button>
-            <button onClick={openCreateAd} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-brand-500">
+            <button
+              onClick={openCreateAd}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20"
+            >
               <Megaphone className="h-4 w-4" /> New Ad
             </button>
           </div>

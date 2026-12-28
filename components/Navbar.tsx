@@ -12,10 +12,11 @@ import {
   LogOut,
   Menu,
   X,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { useToast } from './ToastProvider';
+import { DevzardLogo } from './DevzardLogo';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 export function Navbar() {
   const { user, logout, myStoreId } = useAuth();
@@ -39,8 +40,8 @@ export function Navbar() {
         onClick={() => setMenuOpen(false)}
         className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
           active
-            ? 'bg-brand-50 text-brand-700'
-            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            ? 'bg-dz-accent text-dz-accent-fg shadow-sm'
+            : 'text-dz-muted hover:bg-dz-elevated hover:text-dz-text'
         }`}
       >
         <Icon className="h-4 w-4" />
@@ -50,16 +51,14 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        {/* Brand */}
+    <header className="dz-nav sticky top-0 z-50 backdrop-blur-lg">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Brand with real Devzard logo */}
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-fuchsia-600 text-white shadow-md shadow-brand-600/25">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div className="leading-none">
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">Devzard</span>
-            <span className="ml-1 rounded-md bg-brand-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-700">
+          <DevzardLogo variant="mark" size="md" />
+          <div className="flex items-center gap-1.5 leading-none">
+            <span className="text-lg font-extrabold tracking-tight text-dz-text">DEVZARD</span>
+            <span className="rounded-md border border-dz-border bg-dz-elevated px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-500">
               Beta
             </span>
           </div>
@@ -80,27 +79,29 @@ export function Navbar() {
             <>
               <Link
                 href="/account"
-                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                className="flex items-center gap-2 rounded-xl border border-dz-border-strong bg-dz-surface px-2.5 py-1.5 text-sm font-medium text-dz-text transition hover:bg-dz-elevated"
               >
                 {user.avatarUrl ? (
                   <img src={user.avatarUrl} alt={user.username} className="h-6 w-6 rounded-full object-cover" />
                 ) : (
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-dz-accent text-xs font-bold text-dz-accent-fg">
                     {user.username.charAt(0).toUpperCase()}
                   </div>
                 )}
                 <span className="max-w-[120px] truncate">{user.username}</span>
                 {user.role === 'admin' ? (
-                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">ADMIN</span>
+                  <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-500">
+                    ADMIN
+                  </span>
                 ) : user.isMerchant ? (
-                  <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-500">
                     MERCHANT
                   </span>
                 ) : null}
               </Link>
               <button
                 onClick={handleLogout}
-                className="rounded-xl border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                className="rounded-xl border border-dz-border-strong bg-dz-surface p-2 text-dz-muted transition hover:bg-dz-elevated hover:text-dz-text"
                 title="Sign out"
               >
                 <LogOut className="h-4 w-4" />
@@ -121,7 +122,7 @@ export function Navbar() {
         {/* Mobile menu button */}
         <button
           onClick={() => setMenuOpen((o) => !o)}
-          className="rounded-xl border border-slate-200 p-2 text-slate-700 md:hidden"
+          className="rounded-xl border border-dz-border-strong bg-dz-surface p-2 text-dz-text md:hidden"
           aria-label="Toggle Menu"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -130,7 +131,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {menuOpen && (
-        <div className="animate-fade-in border-t border-slate-200 bg-white px-4 py-4 md:hidden">
+        <div className="animate-fade-in border-t border-dz-border bg-dz-surface px-4 py-4 md:hidden">
           <div className="flex flex-col gap-1">
             {navLink('/', 'Explore Stores', Compass)}
             {navLink('/templates', 'Templates', LayoutGrid)}
@@ -139,7 +140,11 @@ export function Navbar() {
               navLink('/merchant', 'Merchant Admin', Store)}
             {user?.role === 'admin' && navLink('/admin', 'Devzard Admin', ShieldCheck)}
           </div>
-          <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4">
+          <div className="mt-4 flex items-center justify-between border-t border-dz-border pt-3">
+            <span className="text-xs font-semibold text-dz-muted">Theme</span>
+            <ThemeSwitcher compact />
+          </div>
+          <div className="mt-3 flex flex-col gap-2 border-t border-dz-border pt-3">
             {user ? (
               <button onClick={handleLogout} className="btn-secondary w-full justify-center">
                 <LogOut className="h-4 w-4" /> Sign out ({user.username})

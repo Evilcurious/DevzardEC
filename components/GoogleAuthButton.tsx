@@ -23,7 +23,7 @@ export function GoogleAuthButton({ label = 'Continue with Google' }: { label?: s
     <button
       type="button"
       onClick={handleClick}
-      className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.99]"
+      className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-dz-border-strong bg-dz-surface px-4 py-2.5 text-sm font-semibold text-dz-text shadow-sm transition hover:bg-dz-elevated active:scale-[0.99]"
     >
       <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -45,7 +45,7 @@ export function GoogleAuthButton({ label = 'Continue with Google' }: { label?: s
       </svg>
       <span>{label}</span>
       {!googleEnabled && (
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+        <span className="rounded-full border border-dz-border bg-dz-elevated px-2 py-0.5 text-[10px] font-semibold text-dz-muted">
           Setup Needed
         </span>
       )}

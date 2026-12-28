@@ -39,17 +39,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             className={`animate-slide-up flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg backdrop-blur ${
               t.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50/95 text-emerald-900'
+                ? 'border-emerald-500/40 bg-dz-surface text-dz-text'
                 : t.type === 'error'
-                  ? 'border-rose-200 bg-rose-50/95 text-rose-900'
-                  : 'border-slate-200 bg-white/95 text-slate-800'
+                  ? 'border-rose-500/40 bg-dz-surface text-dz-text'
+                  : 'border-dz-border-strong bg-dz-surface text-dz-text'
             }`}
           >
-            {t.type === 'success' && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />}
-            {t.type === 'error' && <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />}
-            {t.type === 'info' && <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />}
+            {t.type === 'success' && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />}
+            {t.type === 'error' && <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />}
+            {t.type === 'info' && <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" />}
             <span className="flex-1">{t.message}</span>
-            <button onClick={() => dismiss(t.id)} className="text-slate-400 hover:text-slate-600">
+            <button onClick={() => dismiss(t.id)} className="text-dz-dim hover:text-dz-text">
               <X className="h-4 w-4" />
             </button>
           </div>

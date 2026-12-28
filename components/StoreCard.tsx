@@ -82,9 +82,9 @@ export function StoreCard({ store, onMutate }: StoreCardProps) {
   };
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
+    <div className="group flex flex-col overflow-hidden rounded-2xl border border-dz-border bg-dz-surface shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-dz-border-strong hover:shadow-xl">
       {/* Banner */}
-      <Link href={`/store/${store.subdomain}`} className="relative block h-44 overflow-hidden bg-slate-100">
+      <Link href={`/store/${store.subdomain}`} className="relative block h-44 overflow-hidden bg-dz-elevated">
         <SafeImage
           src={store.heroImage}
           alt={store.storeName}
@@ -92,18 +92,18 @@ export function StoreCard({ store, onMutate }: StoreCardProps) {
           fallbackColor={store.themeColor}
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
         {/* Top badges */}
         <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             {store.isFeatured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 shadow">
-                <Sparkles className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-black shadow">
+                <Sparkles className="h-3 w-3 text-sky-500" />
                 Featured
               </span>
             )}
-            <span className="rounded-full bg-black/50 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">
+            <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">
               {store.category}
             </span>
           </div>
@@ -144,11 +144,11 @@ export function StoreCard({ store, onMutate }: StoreCardProps) {
 
       {/* Body */}
       <div className="flex flex-1 flex-col p-4">
-        <p className="line-clamp-2 min-h-[2.5rem] text-sm text-slate-600">
+        <p className="line-clamp-2 min-h-[2.5rem] text-sm text-dz-muted">
           {store.tagline || store.description || 'Explore this store hosted on Devzard.'}
         </p>
 
-        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+        <div className="mt-3 flex items-center justify-between text-xs text-dz-dim">
           <span className="flex items-center gap-1">
             <Package className="h-3.5 w-3.5" />
             {store.productsCount} products
@@ -157,20 +157,20 @@ export function StoreCard({ store, onMutate }: StoreCardProps) {
             <Eye className="h-3.5 w-3.5" />
             {store.views.toLocaleString()} views
           </span>
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-medium capitalize text-slate-600">
+          <span className="rounded-md border border-dz-border bg-dz-elevated px-2 py-0.5 font-medium capitalize text-dz-muted">
             {store.template}
           </span>
         </div>
 
         {/* Actions */}
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+        <div className="mt-4 flex items-center justify-between border-t border-dz-border pt-3">
           <div className="flex items-center gap-1.5">
             <button
               onClick={handleToggleLike}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                 liked
-                  ? 'bg-rose-50 text-rose-600'
-                  : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600'
+                  ? 'bg-rose-500/15 text-rose-500'
+                  : 'bg-dz-elevated text-dz-muted hover:bg-rose-500/15 hover:text-rose-500'
               }`}
               title={liked ? 'Unlike store' : 'Like store'}
             >
@@ -181,8 +181,8 @@ export function StoreCard({ store, onMutate }: StoreCardProps) {
               onClick={handleToggleBookmark}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                 bookmarked
-                  ? 'bg-amber-50 text-amber-600'
-                  : 'bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-600'
+                  ? 'bg-sky-500/15 text-sky-500'
+                  : 'bg-dz-elevated text-dz-muted hover:bg-sky-500/15 hover:text-sky-500'
               }`}
               title={bookmarked ? 'Remove bookmark' : 'Bookmark store'}
             >
@@ -193,7 +193,7 @@ export function StoreCard({ store, onMutate }: StoreCardProps) {
 
           <Link
             href={`/store/${store.subdomain}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-dz-accent px-3 py-1.5 text-xs font-semibold text-dz-accent-fg transition hover:bg-dz-accent-hover"
           >
             Visit Store
             <ExternalLink className="h-3 w-3" />

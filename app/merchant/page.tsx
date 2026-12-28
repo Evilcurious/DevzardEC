@@ -340,7 +340,7 @@ function MerchantDashboardInner() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6">
       {/* Private Dashboard Header */}
-      <div className="flex flex-col gap-4 rounded-2xl bg-slate-950 p-5 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
+      <div className="dz-hero-bg flex flex-col gap-4 rounded-2xl border border-zinc-800 p-5 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">
           <div
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow"
@@ -377,7 +377,7 @@ function MerchantDashboardInner() {
           <button
             onClick={() => handleSaveStore()}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow transition hover:bg-brand-500 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-black shadow transition hover:bg-sky-400 disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
             Save Changes
@@ -1163,9 +1163,9 @@ function MerchantDashboardInner() {
 
 export default function MerchantPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-dz-bg text-dz-text">
       <Navbar />
-      <Suspense fallback={<div className="py-20 text-center text-sm text-slate-500">Loading merchant dashboard...</div>}>
+      <Suspense fallback={<div className="py-20 text-center text-sm text-dz-muted">Loading merchant dashboard...</div>}>
         <MerchantDashboardInner />
       </Suspense>
     </div>

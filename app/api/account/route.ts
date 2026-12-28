@@ -16,6 +16,11 @@ export async function PATCH(req: Request) {
     const nextEmail = body.email !== undefined ? String(body.email).trim().toLowerCase() : user.email;
     const nextBio = body.bio !== undefined ? String(body.bio).trim().slice(0, 300) : user.bio;
     const nextAvatarUrl = body.avatarUrl !== undefined ? sanitizeUrl(String(body.avatarUrl)) : user.avatarUrl;
+    const validThemes = new Set(['white', 'silver', 'black', 'oled']);
+    const nextTheme =
+      body.preferredTheme !== undefined && validThemes.has(String(body.preferredTheme))
+        ? (String(body.preferredTheme) as 'white' | 'silver' | 'black' | 'oled')
+        : user.preferredTheme;
 
     if (nextUsername.length < 3) {
       return NextResponse.json({ error: 'Username must be at least 3 characters.' }, { status: 400 });
@@ -37,6 +42,7 @@ export async function PATCH(req: Request) {
       target.email = nextEmail;
       target.bio = nextBio;
       target.avatarUrl = nextAvatarUrl;
+      if (nextTheme) target.preferredTheme = nextTheme;
       target.updatedAt = new Date().toISOString();
       return toSafeUser(target);
     });

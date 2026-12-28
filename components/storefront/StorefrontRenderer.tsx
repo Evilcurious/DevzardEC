@@ -208,7 +208,7 @@ export function StorefrontRenderer({
   const mutedText = isDark ? 'text-slate-400' : 'text-slate-500';
 
   return (
-    <div className={`${surface} ${fontClass} ${previewMode ? 'min-h-[600px] rounded-xl overflow-hidden' : 'min-h-screen'}`}>
+    <div className={`dz-storefront-scope ${surface} ${fontClass} ${previewMode ? 'min-h-[600px] rounded-xl overflow-hidden' : 'min-h-screen'}`}>
       {/* Announcement Bar */}
       {store.showAnnouncement && store.announcement && (
         <div

@@ -15,17 +15,19 @@ import {
   ArrowRight,
   ShieldCheck,
   Globe,
+  Palette,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ImageUploadInput } from '@/components/ImageUploadInput';
 import { StoreCard } from '@/components/StoreCard';
+import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
 import { ROOT_DOMAIN } from '@/lib/constants';
 import type { StoreWithMeta } from '@/lib/types';
 
-type Tab = 'profile' | 'security' | 'merchant' | 'saved';
+type Tab = 'profile' | 'appearance' | 'security' | 'merchant' | 'saved';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -154,17 +156,17 @@ export default function AccountPage() {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-dz-bg text-dz-text">
         <Navbar />
         <div className="flex items-center justify-center py-28">
-          <Loader2 className="h-7 w-7 animate-spin text-brand-600" />
+          <Loader2 className="h-7 w-7 animate-spin text-sky-500" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-dz-bg text-dz-text">
       <Navbar />
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6">
         {/* Account Header Card */}
@@ -174,31 +176,31 @@ export default function AccountPage() {
               <img
                 src={user.avatarUrl}
                 alt={user.username}
-                className="h-16 w-16 rounded-2xl border-2 border-brand-200 object-cover shadow"
+                className="h-16 w-16 rounded-2xl border-2 border-dz-border-strong object-cover shadow"
               />
             ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-fuchsia-600 text-2xl font-extrabold text-white shadow">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-dz-accent text-2xl font-extrabold text-dz-accent-fg shadow">
                 {user.username.charAt(0).toUpperCase()}
               </div>
             )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-extrabold text-slate-900">{user.username}</h1>
+                <h1 className="text-xl font-extrabold text-dz-text">{user.username}</h1>
                 {user.role === 'admin' && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-500">
                     <ShieldCheck className="h-3 w-3" /> ADMIN
                   </span>
                 )}
                 {user.isMerchant && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-500">
                     <StoreIcon className="h-3 w-3" /> MERCHANT
                   </span>
                 )}
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-500">
+                <span className="rounded-full border border-dz-border bg-dz-elevated px-2 py-0.5 text-[10px] font-semibold uppercase text-dz-muted">
                   {user.authProvider}
                 </span>
               </div>
-              <p className="text-sm text-slate-500">{user.email}</p>
+              <p className="text-sm text-dz-muted">{user.email}</p>
             </div>
           </div>
 
@@ -222,10 +224,11 @@ export default function AccountPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <div className="flex flex-wrap gap-2 border-b border-dz-border pb-3">
           {(
             [
               { id: 'profile', label: 'Profile Settings', icon: UserIcon },
+              { id: 'appearance', label: 'Appearance & Theme', icon: Palette },
               { id: 'security', label: 'Password & Security', icon: Lock },
               { id: 'merchant', label: 'Merchant Status', icon: StoreIcon },
               { id: 'saved', label: 'Bookmarks & Likes', icon: Bookmark },
@@ -236,8 +239,8 @@ export default function AccountPage() {
               onClick={() => setTab(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 tab === t.id
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                  ? 'bg-dz-accent text-dz-accent-fg shadow-sm'
+                  : 'border border-dz-border bg-dz-surface text-dz-muted hover:bg-dz-elevated hover:text-dz-text'
               }`}
             >
               <t.icon className="h-4 w-4" />
@@ -246,76 +249,108 @@ export default function AccountPage() {
           ))}
         </div>
 
-        {/* Tab Content */}
+        {/* Profile Tab */}
         {tab === 'profile' && (
-          <form onSubmit={handleSaveProfile} className="card-surface space-y-5 p-6">
-            <div>
-              <h2 className="text-lg font-extrabold text-slate-900">Edit Profile</h2>
-              <p className="text-xs text-slate-500">Update your username, email address, bio, and profile picture.</p>
-            </div>
-
-            <ImageUploadInput
-              label="Profile Picture (Upload or paste image URL)"
-              value={avatarUrl}
-              onChange={setAvatarUrl}
-              placeholder="https://... or click Upload"
-              previewClassName="h-20 w-20 rounded-full object-cover"
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-6">
+            <form onSubmit={handleSaveProfile} className="card-surface space-y-5 p-6">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Username</label>
-                <input
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="input-field"
-                />
+                <h2 className="text-lg font-extrabold text-dz-text">Edit Profile</h2>
+                <p className="text-xs text-dz-muted">
+                  Update your username, email address, bio, and profile picture.
+                </p>
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Email Address</label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="input-field"
-                />
-              </div>
-            </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Bio</label>
-              <textarea
-                rows={3}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Tell shoppers and other creators about yourself..."
-                className="input-field"
+              <ImageUploadInput
+                label="Profile Picture (Upload or paste image URL)"
+                value={avatarUrl}
+                onChange={setAvatarUrl}
+                placeholder="https://... or click Upload"
+                previewClassName="h-20 w-20 rounded-full object-cover"
               />
-            </div>
 
-            <div className="flex justify-end">
-              <button type="submit" disabled={savingProfile} className="btn-primary">
-                {savingProfile && <Loader2 className="h-4 w-4 animate-spin" />}
-                Save Profile Changes
-              </button>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-dz-muted">Username</label>
+                  <input
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-dz-muted">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="input-field"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-dz-muted">Bio</label>
+                <textarea
+                  rows={3}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Tell shoppers and other creators about yourself..."
+                  className="input-field"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button type="submit" disabled={savingProfile} className="btn-primary">
+                  {savingProfile && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save Profile Changes
+                </button>
+              </div>
+            </form>
+
+            {/* Quick Theme Switcher also visible right inside Profile Settings */}
+            <div className="card-surface space-y-4 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-extrabold text-dz-text">Quick Theme Switcher</h3>
+                  <p className="text-xs text-dz-muted">
+                    Choose between White, Silver, Black, or pure OLED. Saved automatically to your account.
+                  </p>
+                </div>
+              </div>
+              <ThemeSwitcher />
             </div>
-          </form>
+          </div>
         )}
 
+        {/* Dedicated Appearance & Theme Tab */}
+        {tab === 'appearance' && (
+          <div className="card-surface space-y-5 p-6">
+            <div>
+              <h2 className="text-lg font-extrabold text-dz-text">Appearance &amp; Theme</h2>
+              <p className="text-xs text-dz-muted">
+                Personalize Devzard with White, brushed Silver, deep Black, or pure true #000000 OLED mode. Your
+                preference is saved to your account and synced across visits.
+              </p>
+            </div>
+            <ThemeSwitcher />
+          </div>
+        )}
+
+        {/* Security Tab */}
         {tab === 'security' && (
           <form onSubmit={handleChangePassword} className="card-surface space-y-5 p-6">
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900">Change Password</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-lg font-extrabold text-dz-text">Change Password</h2>
+              <p className="text-xs text-dz-muted">
                 Keep your account secure with a strong password (minimum 6 characters).
               </p>
             </div>
 
             {user.authProvider === 'local' && (
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Current Password</label>
+                <label className="mb-1.5 block text-xs font-semibold text-dz-muted">Current Password</label>
                 <input
                   type="password"
                   required
@@ -329,7 +364,7 @@ export default function AccountPage() {
 
             <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">New Password</label>
+                <label className="mb-1.5 block text-xs font-semibold text-dz-muted">New Password</label>
                 <input
                   type="password"
                   required
@@ -341,7 +376,7 @@ export default function AccountPage() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Repeat New Password</label>
+                <label className="mb-1.5 block text-xs font-semibold text-dz-muted">Repeat New Password</label>
                 <input
                   type="password"
                   required
@@ -363,25 +398,32 @@ export default function AccountPage() {
           </form>
         )}
 
+        {/* Merchant Tab */}
         {tab === 'merchant' && (
           <div className="card-surface overflow-hidden">
             {user.isMerchant || user.role === 'admin' ? (
               <div className="p-6 sm:p-8">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500">
                     <CheckCircle2 className="h-6 w-6" />
                   </div>
                   <div className="space-y-2">
-                    <h2 className="text-xl font-extrabold text-slate-900">Your Merchant Account Is Active!</h2>
-                    <p className="text-sm text-slate-600">
-                      You have <strong>1 free website slot</strong> and <strong>1 free subdomain</strong> (
-                      <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">*.{ROOT_DOMAIN}</code>) with the
-                      Bewelz E-commerce template and private Admin Editor.
+                    <h2 className="text-xl font-extrabold text-dz-text">Your Merchant Account Is Active!</h2>
+                    <p className="text-sm text-dz-muted">
+                      You have <strong className="text-dz-text">1 free website slot</strong> and{' '}
+                      <strong className="text-dz-text">1 free subdomain</strong> (
+                      <code className="rounded bg-dz-elevated px-1.5 py-0.5 text-xs text-dz-text">
+                        *.{ROOT_DOMAIN}
+                      </code>
+                      ) with the Bewelz E-commerce template and private Admin Editor.
                     </p>
                     {myStoreSubdomain && (
-                      <p className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">
+                      <p className="inline-flex items-center gap-1.5 rounded-lg border border-dz-border bg-dz-elevated px-3 py-1.5 text-xs font-semibold text-sky-500">
                         <Globe className="h-3.5 w-3.5" />
-                        Active Store: <span className="font-mono">{myStoreSubdomain}.{ROOT_DOMAIN}</span>
+                        Active Store:{' '}
+                        <span className="font-mono">
+                          {myStoreSubdomain}.{ROOT_DOMAIN}
+                        </span>
                       </p>
                     )}
                     <div className="flex flex-wrap gap-3 pt-3">
@@ -400,12 +442,12 @@ export default function AccountPage() {
                 </div>
               </div>
             ) : (
-              <div className="bg-gradient-to-br from-slate-950 via-brand-950 to-indigo-950 p-6 text-white sm:p-10">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-slate-950">
+              <div className="dz-hero-bg p-6 text-white sm:p-10">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-400 px-3 py-1 text-xs font-extrabold text-black">
                   <Sparkles className="h-3.5 w-3.5" /> FREE MERCHANT UPGRADE
                 </span>
                 <h2 className="mt-4 text-2xl font-extrabold sm:text-3xl">Turn Your Account Into a Merchant</h2>
-                <p className="mt-2 max-w-2xl text-sm text-slate-300">
+                <p className="mt-2 max-w-2xl text-sm text-zinc-300">
                   Start selling online for free. One click unlocks everything you need to design, customize, and launch
                   your store on Devzard.
                 </p>
@@ -418,7 +460,7 @@ export default function AccountPage() {
                   ].map((perk) => (
                     <div key={perk.title} className="rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur">
                       <p className="text-sm font-bold text-white">{perk.title}</p>
-                      <p className="mt-1 text-xs text-slate-300">{perk.desc}</p>
+                      <p className="mt-1 text-xs text-zinc-300">{perk.desc}</p>
                     </div>
                   ))}
                 </div>
@@ -426,7 +468,7 @@ export default function AccountPage() {
                 <button
                   onClick={handleBecomeMerchant}
                   disabled={upgradingMerchant}
-                  className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-xl transition hover:bg-amber-300 disabled:opacity-60"
+                  className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-extrabold text-black shadow-xl transition hover:bg-sky-400 disabled:opacity-60"
                 >
                   {upgradingMerchant ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -441,22 +483,23 @@ export default function AccountPage() {
           </div>
         )}
 
+        {/* Saved Tab */}
         {tab === 'saved' && (
           <div className="space-y-8">
             {loadingSaved ? (
               <div className="flex justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
+                <Loader2 className="h-6 w-6 animate-spin text-sky-500" />
               </div>
             ) : (
               <>
                 <section className="space-y-3">
-                  <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
-                    <Bookmark className="h-5 w-5 text-amber-500" /> Bookmarked Stores ({bookmarkedStores.length})
+                  <h2 className="flex items-center gap-2 text-lg font-extrabold text-dz-text">
+                    <Bookmark className="h-5 w-5 text-sky-500" /> Bookmarked Stores ({bookmarkedStores.length})
                   </h2>
                   {bookmarkedStores.length === 0 ? (
-                    <div className="card-surface py-10 text-center text-sm text-slate-500">
+                    <div className="card-surface py-10 text-center text-sm text-dz-muted">
                       No bookmarked stores yet.{' '}
-                      <Link href="/" className="font-bold text-brand-600 hover:underline">
+                      <Link href="/" className="font-bold text-sky-500 hover:underline">
                         Explore stores
                       </Link>
                     </div>
@@ -470,13 +513,11 @@ export default function AccountPage() {
                 </section>
 
                 <section className="space-y-3">
-                  <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
+                  <h2 className="flex items-center gap-2 text-lg font-extrabold text-dz-text">
                     <Heart className="h-5 w-5 text-rose-500" /> Liked Stores ({likedStores.length})
                   </h2>
                   {likedStores.length === 0 ? (
-                    <div className="card-surface py-10 text-center text-sm text-slate-500">
-                      No liked stores yet.
-                    </div>
+                    <div className="card-surface py-10 text-center text-sm text-dz-muted">No liked stores yet.</div>
                   ) : (
                     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                       {likedStores.map((s) => (

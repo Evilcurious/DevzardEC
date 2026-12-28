@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { SafeUser } from '@/lib/types';
+import { useTheme } from './ThemeProvider';
 
 interface AuthContextValue {
   user: SafeUser | null;
@@ -30,6 +31,7 @@ const AuthContext = createContext<AuthContextValue>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { applyThemeSilently } = useTheme();
   const [user, setUser] = useState<SafeUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [googleEnabled, setGoogleEnabled] = useState(false);
@@ -44,6 +46,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         setUser(data.user || null);
+        if (data.user?.preferredTheme) {
+          applyThemeSilently(data.user.preferredTheme);
+        }
         setGoogleEnabled(Boolean(data.googleEnabled));
         setBookmarkedStoreIds(data.bookmarkedStoreIds || []);
         setLikedStoreIds(data.likedStoreIds || []);
@@ -55,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyThemeSilently]);
 
   useEffect(() => {
     refreshAuth();

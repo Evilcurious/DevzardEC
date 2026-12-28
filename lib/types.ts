@@ -1,5 +1,7 @@
 export type UserRole = 'user' | 'admin';
 
+export type AppTheme = 'white' | 'silver' | 'black' | 'oled';
+
 export type TemplateId = 'bewelz' | 'minimal' | 'techgrid';
 
 export type ThemeMode = 'light' | 'dark';
@@ -21,6 +23,7 @@ export interface User {
   role: UserRole;
   isMerchant: boolean;
   isSuspended?: boolean;
+  preferredTheme?: AppTheme;
   createdAt: string;
   updatedAt: string;
 }
@@ -35,6 +38,7 @@ export interface SafeUser {
   role: UserRole;
   isMerchant: boolean;
   isSuspended?: boolean;
+  preferredTheme?: AppTheme;
   createdAt: string;
   updatedAt: string;
 }

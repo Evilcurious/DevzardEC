@@ -4,13 +4,95 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================
+   DEVZARD THEME SYSTEM: White · Silver · Black · OLED
+   ========================================================= */
+:root,
+[data-theme='white'] {
+  --dz-bg: #ffffff;
+  --dz-bg-subtle: #f5f5f7;
+  --dz-surface: #ffffff;
+  --dz-surface-elevated: #f4f4f5;
+  --dz-border: #e4e4e7;
+  --dz-border-strong: #d4d4d8;
+  --dz-text: #09090b;
+  --dz-text-muted: #52525b;
+  --dz-text-subtle: #71717a;
+  --dz-accent: #09090b;
+  --dz-accent-fg: #ffffff;
+  --dz-accent-hover: #27272a;
+  --dz-cyan: #0ea5e9;
+  --dz-nav: rgba(255, 255, 255, 0.88);
+  --dz-hero-bg: linear-gradient(135deg, #09090b 0%, #18181b 52%, #27272a 100%);
+  color-scheme: light;
+}
+
+[data-theme='silver'] {
+  --dz-bg: #dfe3e8;
+  --dz-bg-subtle: #d2d7de;
+  --dz-surface: #eceff2;
+  --dz-surface-elevated: #e1e5ea;
+  --dz-border: #bcc3cd;
+  --dz-border-strong: #9ca3af;
+  --dz-text: #0f172a;
+  --dz-text-muted: #475569;
+  --dz-text-subtle: #64748b;
+  --dz-accent: #1e293b;
+  --dz-accent-fg: #f8fafc;
+  --dz-accent-hover: #334155;
+  --dz-cyan: #0284c7;
+  --dz-nav: rgba(223, 227, 232, 0.9);
+  --dz-hero-bg: linear-gradient(135deg, #1e293b 0%, #334155 55%, #475569 100%);
+  color-scheme: light;
+}
+
+[data-theme='black'] {
+  --dz-bg: #0e0e11;
+  --dz-bg-subtle: #141418;
+  --dz-surface: #18181d;
+  --dz-surface-elevated: #222229;
+  --dz-border: #2c2c35;
+  --dz-border-strong: #3f3f4c;
+  --dz-text: #f4f4f5;
+  --dz-text-muted: #a1a1aa;
+  --dz-text-subtle: #71717a;
+  --dz-accent: #f4f4f5;
+  --dz-accent-fg: #09090b;
+  --dz-accent-hover: #e4e4e7;
+  --dz-cyan: #38bdf8;
+  --dz-nav: rgba(14, 14, 17, 0.88);
+  --dz-hero-bg: linear-gradient(135deg, #09090b 0%, #18181d 55%, #27272a 100%);
+  color-scheme: dark;
+}
+
+[data-theme='oled'] {
+  --dz-bg: #000000;
+  --dz-bg-subtle: #050506;
+  --dz-surface: #0a0a0c;
+  --dz-surface-elevated: #141417;
+  --dz-border: #1e1e23;
+  --dz-border-strong: #303038;
+  --dz-text: #ffffff;
+  --dz-text-muted: #9ca3af;
+  --dz-text-subtle: #6b7280;
+  --dz-accent: #ffffff;
+  --dz-accent-fg: #000000;
+  --dz-accent-hover: #e5e7eb;
+  --dz-cyan: #38bdf8;
+  --dz-nav: rgba(0, 0, 0, 0.92);
+  --dz-hero-bg: linear-gradient(135deg, #000000 0%, #09090b 60%, #111115 100%);
+  color-scheme: dark;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: var(--dz-bg);
+    color: var(--dz-text);
+    @apply antialiased transition-colors duration-200;
   }
 }
 
@@ -31,23 +113,53 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.3);
+  background: rgba(113, 113, 122, 0.35);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.5);
+  background: rgba(113, 113, 122, 0.55);
+}
+
+.dz-hero-bg {
+  background: var(--dz-hero-bg);
+}
+
+.dz-nav {
+  background-color: var(--dz-nav);
+  border-bottom: 1px solid var(--dz-border);
 }
 
 .input-field {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+  background-color: var(--dz-surface);
+  border: 1px solid var(--dz-border-strong);
+  color: var(--dz-text);
+  @apply w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition;
+}
+.input-field::placeholder {
+  color: var(--dz-text-subtle);
+}
+.input-field:focus {
+  border-color: var(--dz-cyan);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
 }
 
 .btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  background-color: var(--dz-accent);
+  color: var(--dz-accent-fg);
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--dz-accent-hover);
 }
 
 .btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  background-color: var(--dz-surface);
+  border: 1px solid var(--dz-border-strong);
+  color: var(--dz-text);
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--dz-surface-elevated);
 }
 
 .btn-danger {
@@ -55,5 +167,70 @@
 }
 
 .card-surface {
-  @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm;
+  background-color: var(--dz-surface);
+  border: 1px solid var(--dz-border);
+  @apply rounded-2xl shadow-sm transition-colors duration-200;
+}
+
+/* Automatic high-contrast readability overrides inside dark/OLED platform chrome */
+[data-theme='black'] .dz-themed select option,
+[data-theme='oled'] .dz-themed select option {
+  background-color: #141418;
+  color: #f4f4f5;
+}
+
+/* Harmonize silver / black / oled surfaces across admin & merchant sub-panels */
+[data-theme='silver'] .bg-slate-50 { background-color: var(--dz-bg); }
+[data-theme='silver'] .bg-white { background-color: var(--dz-surface); }
+[data-theme='silver'] .border-slate-200,
+[data-theme='silver'] .border-slate-100 { border-color: var(--dz-border); }
+
+[data-theme='black'] .bg-slate-50,
+[data-theme='oled'] .bg-slate-50 { background-color: var(--dz-bg); }
+
+[data-theme='black'] .bg-slate-100,
+[data-theme='oled'] .bg-slate-100 { background-color: var(--dz-surface-elevated); }
+
+[data-theme='black'] .bg-white,
+[data-theme='oled'] .bg-white { background-color: var(--dz-surface); }
+
+[data-theme='black'] .border-slate-200,
+[data-theme='black'] .border-slate-100,
+[data-theme='oled'] .border-slate-200,
+[data-theme='oled'] .border-slate-100 { border-color: var(--dz-border); }
+
+[data-theme='black'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme='oled'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--dz-border); }
+
+[data-theme='black'] .text-slate-900,
+[data-theme='black'] .text-slate-800,
+[data-theme='oled'] .text-slate-900,
+[data-theme='oled'] .text-slate-800 { color: var(--dz-text); }
+
+[data-theme='black'] .text-slate-700,
+[data-theme='black'] .text-slate-600,
+[data-theme='black'] .text-slate-500,
+[data-theme='oled'] .text-slate-700,
+[data-theme='oled'] .text-slate-600,
+[data-theme='oled'] .text-slate-500 { color: var(--dz-text-muted); }
+
+[data-theme='black'] .hover\:bg-slate-50:hover,
+[data-theme='black'] .hover\:bg-slate-50\/70:hover,
+[data-theme='black'] .hover\:bg-slate-100:hover,
+[data-theme='oled'] .hover\:bg-slate-50:hover,
+[data-theme='oled'] .hover\:bg-slate-50\/70:hover,
+[data-theme='oled'] .hover\:bg-slate-100:hover { background-color: var(--dz-surface-elevated); }
+
+/* Keep merchant storefront previews faithful to their own light/dark setting */
+.dz-storefront-scope .bg-white { background-color: #ffffff; }
+.dz-storefront-scope .bg-slate-50 { background-color: #f8fafc; }
+.dz-storefront-scope .text-slate-900 { color: #0f172a; }
+.dz-storefront-scope .text-slate-700 { color: #334155; }
+.dz-storefront-scope .text-slate-600 { color: #475569; }
+.dz-storefront-scope .text-slate-500 { color: #64748b; }
+.dz-storefront-scope .border-slate-200 { border-color: #e2e8f0; }
+
+/* Ensure real Devzard logo emblem always sits on a crisp pure-white plate */
+.dz-logo-plate {
+  background-color: #ffffff !important;
 }

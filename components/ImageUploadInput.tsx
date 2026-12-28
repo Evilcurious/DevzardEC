@@ -47,7 +47,7 @@ export function ImageUploadInput({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-semibold text-slate-700">{label}</label>
+      <label className="block text-xs font-semibold text-dz-muted">{label}</label>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           type="text"
@@ -77,7 +77,7 @@ export function ImageUploadInput({
             <button
               type="button"
               onClick={() => onChange('')}
-              className="rounded-lg border border-slate-200 p-2 text-slate-400 hover:bg-slate-50 hover:text-rose-500"
+              className="rounded-lg border border-dz-border-strong bg-dz-surface p-2 text-dz-muted hover:bg-dz-elevated hover:text-rose-500"
               title="Clear image"
             >
               <X className="h-3.5 w-3.5" />
@@ -90,7 +90,7 @@ export function ImageUploadInput({
           <img
             src={value}
             alt={label}
-            className={`border border-slate-200 bg-slate-100 ${previewClassName}`}
+            className={`border border-dz-border bg-dz-elevated ${previewClassName}`}
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = 'none';
             }}

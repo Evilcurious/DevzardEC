@@ -80,6 +80,7 @@ export function toSafeUser(user: User): SafeUser {
     role: user.role,
     isMerchant: Boolean(user.isMerchant),
     isSuspended: Boolean(user.isSuspended),
+    preferredTheme: user.preferredTheme || 'white',
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };
