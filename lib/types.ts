@@ -1,0 +1,166 @@
+export type UserRole = 'user' | 'admin';
+
+export type TemplateId = 'bewelz' | 'minimal' | 'techgrid';
+
+export type ThemeMode = 'light' | 'dark';
+
+export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+
+export type AdPlacement = 'explore' | 'storefront' | 'both';
+
+export interface User {
+  id: string;
+  username: string;
+  email: string;
+  passwordHash: string;
+  salt: string;
+  authProvider: 'local' | 'google';
+  googleId?: string;
+  avatarUrl: string;
+  bio: string;
+  role: UserRole;
+  isMerchant: boolean;
+  isSuspended?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SafeUser {
+  id: string;
+  username: string;
+  email: string;
+  authProvider: 'local' | 'google';
+  avatarUrl: string;
+  bio: string;
+  role: UserRole;
+  isMerchant: boolean;
+  isSuspended?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Session {
+  token: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface Store {
+  id: string;
+  ownerId: string;
+  storeName: string;
+  subdomain: string;
+  tagline: string;
+  description: string;
+  template: TemplateId;
+  themeMode: ThemeMode;
+  themeColor: string;
+  accentColor: string;
+  fontStyle: 'sans' | 'serif' | 'mono';
+  heroTitle: string;
+  heroSubtitle: string;
+  heroCtaText: string;
+  heroImage: string;
+  logoUrl: string;
+  announcement: string;
+  showAnnouncement: boolean;
+  contactEmail: string;
+  contactPhone: string;
+  currency: string;
+  category: string;
+  isLive: boolean;
+  isSuspended: boolean;
+  isFeatured: boolean;
+  isVerified: boolean;
+  showAds: boolean;
+  views: number;
+  likesCount: number;
+  bookmarksCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoreWithMeta extends Store {
+  ownerUsername: string;
+  ownerAvatarUrl: string;
+  productsCount: number;
+  isLiked?: boolean;
+  isBookmarked?: boolean;
+}
+
+export interface Product {
+  id: string;
+  storeId: string;
+  name: string;
+  price: number;
+  oldPrice: number;
+  imageUrl: string;
+  description: string;
+  category: string;
+  stock: number;
+  badge: string;
+  isFeatured?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrderItem {
+  productId: string;
+  name: string;
+  price: number;
+  quantity: number;
+  imageUrl: string;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  storeId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: string;
+  notes: string;
+  items: OrderItem[];
+  totalAmount: number;
+  currency: string;
+  status: OrderStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Ad {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  linkUrl: string;
+  ctaText: string;
+  badgeText: string;
+  placement: AdPlacement;
+  targetStoreId: string | null; // null = all stores
+  isActive: boolean;
+  impressions: number;
+  clicks: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Relation {
+  userId: string;
+  storeId: string;
+  createdAt: string;
+}
+
+export interface DatabaseSchema {
+  version: number;
+  users: User[];
+  sessions: Session[];
+  stores: Store[];
+  products: Product[];
+  orders: Order[];
+  bookmarks: Relation[];
+  likes: Relation[];
+  ads: Ad[];
+}
