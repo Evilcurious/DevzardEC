@@ -26,7 +26,12 @@ export function Footer() {
             </li>
             <li>
               <Link href="/templates" className="hover:text-sky-500">
-                Bewelz Template
+                Templates Gallery
+              </Link>
+            </li>
+            <li>
+              <Link href="/template-maker" className="hover:text-sky-500">
+                Template Maker Guide
               </Link>
             </li>
             <li>

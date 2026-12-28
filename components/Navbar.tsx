@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   X,
+  BookOpen,
 } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { useToast } from './ToastProvider';
@@ -68,6 +69,7 @@ export function Navbar() {
         <nav className="hidden items-center gap-1 md:flex">
           {navLink('/', 'Explore', Compass)}
           {navLink('/templates', 'Templates', LayoutGrid)}
+          {navLink('/template-maker', 'Template Maker', BookOpen)}
           {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
             navLink('/merchant', 'Merchant Admin', Store)}
           {user?.role === 'admin' && navLink('/admin', 'Devzard Admin', ShieldCheck)}
@@ -135,6 +137,7 @@ export function Navbar() {
           <div className="flex flex-col gap-1">
             {navLink('/', 'Explore Stores', Compass)}
             {navLink('/templates', 'Templates', LayoutGrid)}
+            {navLink('/template-maker', 'Template Maker', BookOpen)}
             {user && navLink('/account', 'My Account', UserIcon)}
             {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
               navLink('/merchant', 'Merchant Admin', Store)}

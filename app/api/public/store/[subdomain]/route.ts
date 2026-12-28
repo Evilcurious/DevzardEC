@@ -62,6 +62,7 @@ export async function GET(req: Request, { params }: { params: { subdomain: strin
     : false;
 
   const owner = freshDb.users.find((u) => u.id === freshStore.ownerId);
+  const templateRecord = freshDb.templates.find((t) => t.id === freshStore.template) || null;
 
   return NextResponse.json({
     store: {
@@ -73,6 +74,7 @@ export async function GET(req: Request, { params }: { params: { subdomain: strin
     },
     products,
     ads,
+    templateRecord,
     isOwnerOrAdmin: Boolean(isOwnerOrAdmin),
   });
 }

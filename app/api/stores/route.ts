@@ -124,7 +124,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const storeName = String(body.storeName || '').trim().slice(0, 60);
     const subdomain = sanitizeSubdomain(String(body.subdomain || storeName));
-    const templateDef = getTemplateById(String(body.template || 'bewelz'));
+    const templateDef = getTemplateById(String(body.template || 'bewelz'), db.templates);
     const category = String(body.category || 'Fashion').trim().slice(0, 40);
 
     if (storeName.length < 2) {

@@ -172,63 +172,17 @@
   @apply rounded-2xl shadow-sm transition-colors duration-200;
 }
 
-/* Automatic high-contrast readability overrides inside dark/OLED platform chrome */
+/* Harmonize subtle helper colors inside silver / black / oled */
 [data-theme='black'] .dz-themed select option,
 [data-theme='oled'] .dz-themed select option {
   background-color: #141418;
   color: #f4f4f5;
 }
 
-/* Harmonize silver / black / oled surfaces across admin & merchant sub-panels */
-[data-theme='silver'] .bg-slate-50 { background-color: var(--dz-bg); }
-[data-theme='silver'] .bg-white { background-color: var(--dz-surface); }
-[data-theme='silver'] .border-slate-200,
-[data-theme='silver'] .border-slate-100 { border-color: var(--dz-border); }
-
-[data-theme='black'] .bg-slate-50,
-[data-theme='oled'] .bg-slate-50 { background-color: var(--dz-bg); }
-
-[data-theme='black'] .bg-slate-100,
-[data-theme='oled'] .bg-slate-100 { background-color: var(--dz-surface-elevated); }
-
-[data-theme='black'] .bg-white,
-[data-theme='oled'] .bg-white { background-color: var(--dz-surface); }
-
-[data-theme='black'] .border-slate-200,
-[data-theme='black'] .border-slate-100,
-[data-theme='oled'] .border-slate-200,
-[data-theme='oled'] .border-slate-100 { border-color: var(--dz-border); }
-
-[data-theme='black'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-[data-theme='oled'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--dz-border); }
-
-[data-theme='black'] .text-slate-900,
-[data-theme='black'] .text-slate-800,
-[data-theme='oled'] .text-slate-900,
-[data-theme='oled'] .text-slate-800 { color: var(--dz-text); }
-
-[data-theme='black'] .text-slate-700,
-[data-theme='black'] .text-slate-600,
-[data-theme='black'] .text-slate-500,
-[data-theme='oled'] .text-slate-700,
-[data-theme='oled'] .text-slate-600,
-[data-theme='oled'] .text-slate-500 { color: var(--dz-text-muted); }
-
-[data-theme='black'] .hover\:bg-slate-50:hover,
-[data-theme='black'] .hover\:bg-slate-50\/70:hover,
-[data-theme='black'] .hover\:bg-slate-100:hover,
-[data-theme='oled'] .hover\:bg-slate-50:hover,
-[data-theme='oled'] .hover\:bg-slate-50\/70:hover,
-[data-theme='oled'] .hover\:bg-slate-100:hover { background-color: var(--dz-surface-elevated); }
-
 /* Keep merchant storefront previews faithful to their own light/dark setting */
-.dz-storefront-scope .bg-white { background-color: #ffffff; }
-.dz-storefront-scope .bg-slate-50 { background-color: #f8fafc; }
-.dz-storefront-scope .text-slate-900 { color: #0f172a; }
-.dz-storefront-scope .text-slate-700 { color: #334155; }
-.dz-storefront-scope .text-slate-600 { color: #475569; }
-.dz-storefront-scope .text-slate-500 { color: #64748b; }
-.dz-storefront-scope .border-slate-200 { border-color: #e2e8f0; }
+.dz-storefront-scope {
+  isolation: isolate;
+}
 
 /* Ensure real Devzard logo emblem always sits on a crisp pure-white plate */
 .dz-logo-plate {

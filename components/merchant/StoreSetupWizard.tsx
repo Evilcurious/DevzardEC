@@ -2,11 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { Check, Globe, Loader2, Sparkles, AlertCircle, Rocket } from 'lucide-react';
-import { TEMPLATES } from '@/lib/templates';
+import { TEMPLATES as DEFAULT_TEMPLATES } from '@/lib/templates';
 import { ROOT_DOMAIN, STORE_CATEGORIES } from '@/lib/constants';
 import { sanitizeSubdomain } from '@/lib/security';
 import { useToast } from '@/components/ToastProvider';
-import type { Product, Store, TemplateId } from '@/lib/types';
+import type { Product, Store, TemplateId, TemplateRecord } from '@/lib/types';
 
 interface StoreSetupWizardProps {
   initialTemplate?: string;
@@ -15,9 +15,22 @@ interface StoreSetupWizardProps {
 
 export function StoreSetupWizard({ initialTemplate, onCreated }: StoreSetupWizardProps) {
   const { toast } = useToast();
-  const [template, setTemplate] = useState<TemplateId>(
-    (TEMPLATES.find((t) => t.id === initialTemplate)?.id as TemplateId) || 'bewelz'
-  );
+  const [availableTemplates, setAvailableTemplates] = useState<TemplateRecord[]>(DEFAULT_TEMPLATES);
+  const [template, setTemplate] = useState<TemplateId>(initialTemplate || 'bewelz');
+
+  useEffect(() => {
+    fetch('/api/templates', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.templates) && d.templates.length > 0) {
+          setAvailableTemplates(d.templates);
+          if (!initialTemplate || !d.templates.some((t: TemplateRecord) => t.id === initialTemplate)) {
+            setTemplate(d.templates[0].id);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [initialTemplate]);
   const [storeName, setStoreName] = useState('');
   const [subdomain, setSubdomain] = useState('');
   const [subdomainTouched, setSubdomainTouched] = useState(false);
@@ -106,7 +119,7 @@ export function StoreSetupWizard({ initialTemplate, onCreated }: StoreSetupWizar
         <div className="space-y-3">
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-dz-dim">1. Choose a Template</h2>
           <div className="grid gap-4 md:grid-cols-3">
-            {TEMPLATES.map((tpl) => {
+            {availableTemplates.map((tpl) => {
               const selected = template === tpl.id;
               return (
                 <button
@@ -119,7 +132,11 @@ export function StoreSetupWizard({ initialTemplate, onCreated }: StoreSetupWizar
                       : 'border-dz-border bg-dz-surface hover:border-dz-border-strong'
                   }`}
                 >
-                  <div className={`mb-3 h-16 rounded-xl bg-gradient-to-br ${tpl.previewGradient}`} />
+                  <div className={`relative mb-3 h-16 overflow-hidden rounded-xl bg-gradient-to-br ${tpl.previewGradient}`}>
+                    {tpl.previewImage && (
+                      <img src={tpl.previewImage} alt="" className="h-full w-full object-cover opacity-70" />
+                    )}
+                  </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-extrabold text-dz-text">{tpl.name}</span>
                     {selected && (

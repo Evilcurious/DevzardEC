@@ -3,9 +3,6 @@ import { requireAuth } from '@/lib/auth';
 import { mutateDb, readDb } from '@/lib/db';
 import { RESERVED_SUBDOMAINS } from '@/lib/constants';
 import { isSafeHexColor, sanitizeSubdomain, sanitizeUrl, validateSubdomain } from '@/lib/security';
-import type { TemplateId } from '@/lib/types';
-
-const VALID_TEMPLATES = new Set<TemplateId>(['bewelz', 'minimal', 'techgrid']);
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const { user, error } = requireAuth();
@@ -64,7 +61,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       if (body.subdomain !== undefined) target.subdomain = body.subdomain;
       if (body.tagline !== undefined) target.tagline = String(body.tagline).trim().slice(0, 140);
       if (body.description !== undefined) target.description = String(body.description).trim().slice(0, 800);
-      if (body.template !== undefined && VALID_TEMPLATES.has(body.template)) target.template = body.template;
+      if (body.template !== undefined) {
+        const requested = String(body.template).trim();
+        if (d.templates.some((t) => t.id === requested)) {
+          target.template = requested;
+        }
+      }
       if (body.themeMode === 'light' || body.themeMode === 'dark') target.themeMode = body.themeMode;
       if (body.themeColor !== undefined) target.themeColor = isSafeHexColor(body.themeColor, target.themeColor);
       if (body.accentColor !== undefined) target.accentColor = isSafeHexColor(body.accentColor, target.accentColor);

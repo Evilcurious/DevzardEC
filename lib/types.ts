@@ -2,7 +2,34 @@ export type UserRole = 'user' | 'admin';
 
 export type AppTheme = 'white' | 'silver' | 'black' | 'oled';
 
-export type TemplateId = 'bewelz' | 'minimal' | 'techgrid';
+export type TemplateId = string;
+
+export type TemplateKind = 'builtin' | 'preset' | 'custom_html';
+
+export interface TemplateRecord {
+  id: string;
+  name: string;
+  badge: string;
+  tagline: string;
+  description: string;
+  features: string[];
+  kind: TemplateKind;
+  baseTemplate: 'bewelz' | 'minimal' | 'techgrid';
+  defaultThemeMode: ThemeMode;
+  defaultThemeColor: string;
+  defaultAccentColor: string;
+  defaultFontStyle: 'sans' | 'serif' | 'mono';
+  previewGradient: string;
+  previewImage?: string;
+  htmlContent?: string;
+  isFlagship?: boolean;
+  isBuiltIn?: boolean;
+  isHidden?: boolean;
+  author?: string;
+  version?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -167,4 +194,5 @@ export interface DatabaseSchema {
   bookmarks: Relation[];
   likes: Relation[];
   ads: Ad[];
+  templates: TemplateRecord[];
 }

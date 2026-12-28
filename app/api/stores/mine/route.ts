@@ -34,6 +34,7 @@ export async function GET(req: Request) {
       (a.placement === 'storefront' || a.placement === 'both') &&
       (!a.targetStoreId || a.targetStoreId === store!.id)
   );
+  const templateRecord = db.templates.find((t) => t.id === store!.template) || null;
 
-  return NextResponse.json({ store, products, orders, ads });
+  return NextResponse.json({ store, products, orders, ads, templateRecord });
 }

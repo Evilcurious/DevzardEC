@@ -38,9 +38,9 @@ import { StorefrontRenderer } from '@/components/storefront/StorefrontRenderer';
 import { ImageUploadInput } from '@/components/ImageUploadInput';
 import { SafeImage } from '@/components/SafeImage';
 import { CURRENCIES, ROOT_DOMAIN, STORE_CATEGORIES, formatPrice, formatStoreUrl } from '@/lib/constants';
-import { COLOR_PALETTES, TEMPLATES } from '@/lib/templates';
+import { COLOR_PALETTES, TEMPLATES as DEFAULT_TEMPLATES } from '@/lib/templates';
 import { sanitizeSubdomain } from '@/lib/security';
-import type { Ad, Order, OrderStatus, Product, Store, TemplateId } from '@/lib/types';
+import type { Ad, Order, OrderStatus, Product, Store, TemplateRecord } from '@/lib/types';
 
 type MerchantTab = 'overview' | 'editor' | 'products' | 'orders' | 'domain';
 
@@ -70,6 +70,8 @@ function MerchantDashboardInner() {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
+  const [templateRecord, setTemplateRecord] = useState<TemplateRecord | null>(null);
+  const [availableTemplates, setAvailableTemplates] = useState<TemplateRecord[]>(DEFAULT_TEMPLATES);
   const [tab, setTab] = useState<MerchantTab>('overview');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [saving, setSaving] = useState(false);
@@ -86,6 +88,17 @@ function MerchantDashboardInner() {
   const [checkingDomain, setCheckingDomain] = useState(false);
   const [savingDomain, setSavingDomain] = useState(false);
 
+  useEffect(() => {
+    fetch('/api/templates', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.templates) && d.templates.length > 0) {
+          setAvailableTemplates(d.templates);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const loadMine = useCallback(async () => {
     setLoading(true);
     try {
@@ -101,6 +114,7 @@ function MerchantDashboardInner() {
       setProducts(data.products || []);
       setOrders(data.orders || []);
       setAds(data.ads || []);
+      setTemplateRecord(data.templateRecord || null);
       if (data.store) setDomainInput(data.store.subdomain);
     } finally {
       setLoading(false);
@@ -119,7 +133,6 @@ function MerchantDashboardInner() {
     }
   }, [authLoading, user, router, loadMine]);
 
-  // Check subdomain availability when editing domain tab
   useEffect(() => {
     if (!store || !domainInput || domainInput === store.subdomain) {
       setDomainStatus(null);
@@ -159,6 +172,10 @@ function MerchantDashboardInner() {
       setStore(data.store);
       setDraft(data.store);
       setDomainInput(data.store.subdomain);
+      // Reload templateRecord if template changed
+      if (data.store.template !== store.template) {
+        await loadMine();
+      }
       toast('Store changes saved live!', 'success');
     } finally {
       setSaving(false);
@@ -285,26 +302,26 @@ function MerchantDashboardInner() {
   if (authLoading || loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
+        <Loader2 className="h-8 w-8 animate-spin text-sky-500" />
       </div>
     );
   }
 
   if (!user) return null;
 
-  // Non-merchant prompt
   if (!user.isMerchant && user.role !== 'admin') {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
         <div className="card-surface p-8 sm:p-10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-100 text-brand-600">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-dz-border bg-dz-elevated text-sky-500">
             <Lock className="h-7 w-7" />
           </div>
-          <h1 className="mt-4 text-2xl font-extrabold text-slate-900">Merchant Account Required</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Upgrade your account to a <strong>Free Merchant</strong> in Account Settings to unlock 1 free store slot,
-            1 free <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">*.{ROOT_DOMAIN}</code> domain, and the
-            Bewelz Admin Editor.
+          <h1 className="mt-4 text-2xl font-extrabold text-dz-text">Merchant Account Required</h1>
+          <p className="mt-2 text-sm text-dz-muted">
+            Upgrade your account to a <strong className="text-dz-text">Free Merchant</strong> in Account Settings to
+            unlock 1 free store slot, 1 free{' '}
+            <code className="rounded bg-dz-elevated px-1 py-0.5 text-xs text-dz-text">*.{ROOT_DOMAIN}</code> domain,
+            and the Bewelz Admin Editor.
           </p>
           <Link href="/account" className="btn-primary mt-6">
             <Sparkles className="h-4 w-4" /> Go to Account &amp; Become a Merchant
@@ -314,7 +331,6 @@ function MerchantDashboardInner() {
     );
   }
 
-  // Merchant has no store yet -> show Setup Wizard
   if (!store || !draft) {
     return (
       <div className="px-4 py-10 sm:px-6">
@@ -327,6 +343,7 @@ function MerchantDashboardInner() {
             setDomainInput(createdStore.subdomain);
             setTab('editor');
             refreshAuth();
+            loadMine();
           }}
         />
       </div>
@@ -337,21 +354,27 @@ function MerchantDashboardInner() {
     .filter((o) => o.status !== 'cancelled')
     .reduce((acc, o) => acc + (o.totalAmount || 0), 0);
 
+  // Pick preview template object matching draft selection (when switching preset templates live)
+  const activePreviewTemplate =
+    templateRecord && templateRecord.id === draft.template
+      ? templateRecord
+      : availableTemplates.find((t) => t.id === draft.template) || null;
+
   return (
     <div className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6">
       {/* Private Dashboard Header */}
       <div className="dz-hero-bg flex flex-col gap-4 rounded-2xl border border-zinc-800 p-5 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">
           <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/15 text-lg font-extrabold text-white shadow"
             style={{ backgroundColor: draft.themeColor }}
           >
             {draft.storeName.charAt(0).toUpperCase()}
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-extrabold">{draft.storeName} — Admin Dashboard</h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+              <h1 className="truncate text-lg font-extrabold">{draft.storeName} — Admin Dashboard</h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
                 <Lock className="h-3 w-3" /> PRIVATE
               </span>
               <span
@@ -362,7 +385,7 @@ function MerchantDashboardInner() {
                 {store.isLive ? 'LIVE' : 'DRAFT'}
               </span>
             </div>
-            <p className="font-mono text-xs text-slate-400">{formatStoreUrl(store.subdomain)}</p>
+            <p className="truncate font-mono text-xs text-zinc-400">{formatStoreUrl(store.subdomain)}</p>
           </div>
         </div>
 
@@ -401,8 +424,8 @@ function MerchantDashboardInner() {
             onClick={() => setTab(t.id)}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === t.id
-                ? 'bg-brand-600 text-white shadow-sm'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                ? 'bg-dz-accent text-dz-accent-fg shadow-sm'
+                : 'border border-dz-border bg-dz-surface text-dz-muted hover:bg-dz-elevated hover:text-dz-text'
             }`}
           >
             <t.icon className="h-4 w-4" />
@@ -416,28 +439,28 @@ function MerchantDashboardInner() {
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: 'Store Views', value: store.views.toLocaleString(), icon: Eye, color: 'text-sky-600 bg-sky-50' },
-              { label: 'Likes', value: store.likesCount.toLocaleString(), icon: Heart, color: 'text-rose-600 bg-rose-50' },
+              { label: 'Store Views', value: store.views.toLocaleString(), icon: Eye, color: 'text-sky-500 bg-sky-500/15' },
+              { label: 'Likes', value: store.likesCount.toLocaleString(), icon: Heart, color: 'text-rose-500 bg-rose-500/15' },
               {
                 label: 'Bookmarks',
                 value: store.bookmarksCount.toLocaleString(),
                 icon: Bookmark,
-                color: 'text-amber-600 bg-amber-50',
+                color: 'text-amber-500 bg-amber-500/15',
               },
               {
                 label: 'Order Revenue',
                 value: formatPrice(totalRevenue, store.currency),
                 icon: DollarSign,
-                color: 'text-emerald-600 bg-emerald-50',
+                color: 'text-emerald-500 bg-emerald-500/15',
               },
             ].map((kpi) => (
               <div key={kpi.label} className="card-surface flex items-center gap-4 p-5">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${kpi.color}`}>
+                <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${kpi.color}`}>
                   <kpi.icon className="h-6 w-6" />
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-500">{kpi.label}</p>
-                  <p className="text-2xl font-extrabold text-slate-900">{kpi.value}</p>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-dz-muted">{kpi.label}</p>
+                  <p className="truncate text-2xl font-extrabold text-dz-text">{kpi.value}</p>
                 </div>
               </div>
             ))}
@@ -445,58 +468,59 @@ function MerchantDashboardInner() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="card-surface space-y-4 p-6 lg:col-span-2">
-              <h2 className="text-base font-extrabold text-slate-900">Quick Store Actions</h2>
+              <h2 className="text-base font-extrabold text-dz-text">Quick Store Actions</h2>
               <div className="grid gap-3 sm:grid-cols-3">
                 <button
                   onClick={() => setTab('editor')}
-                  className="rounded-xl border border-slate-200 p-4 text-left transition hover:border-brand-400 hover:bg-brand-50/40"
+                  className="rounded-xl border border-dz-border bg-dz-elevated p-4 text-left transition hover:border-sky-500"
                 >
-                  <Palette className="h-5 w-5 text-brand-600" />
-                  <p className="mt-2 text-sm font-bold text-slate-900">Customize Theme</p>
-                  <p className="text-xs text-slate-500">Edit name, colors, hero &amp; template</p>
+                  <Palette className="h-5 w-5 text-sky-500" />
+                  <p className="mt-2 text-sm font-bold text-dz-text">Customize Theme</p>
+                  <p className="text-xs text-dz-muted">Edit name, colors, hero &amp; template</p>
                 </button>
                 <button
                   onClick={() => {
                     setTab('products');
                     openAddProduct();
                   }}
-                  className="rounded-xl border border-slate-200 p-4 text-left transition hover:border-brand-400 hover:bg-brand-50/40"
+                  className="rounded-xl border border-dz-border bg-dz-elevated p-4 text-left transition hover:border-emerald-500"
                 >
-                  <Plus className="h-5 w-5 text-emerald-600" />
-                  <p className="mt-2 text-sm font-bold text-slate-900">Add Product</p>
-                  <p className="text-xs text-slate-500">Upload image, price &amp; stock</p>
+                  <Plus className="h-5 w-5 text-emerald-500" />
+                  <p className="mt-2 text-sm font-bold text-dz-text">Add Product</p>
+                  <p className="text-xs text-dz-muted">Upload image, price &amp; stock</p>
                 </button>
                 <button
                   onClick={() => setTab('domain')}
-                  className="rounded-xl border border-slate-200 p-4 text-left transition hover:border-brand-400 hover:bg-brand-50/40"
+                  className="rounded-xl border border-dz-border bg-dz-elevated p-4 text-left transition hover:border-dz-border-strong"
                 >
-                  <Globe className="h-5 w-5 text-sky-600" />
-                  <p className="mt-2 text-sm font-bold text-slate-900">Manage Domain</p>
-                  <p className="text-xs text-slate-500">Update your .{ROOT_DOMAIN} link</p>
+                  <Globe className="h-5 w-5 text-sky-500" />
+                  <p className="mt-2 text-sm font-bold text-dz-text">Manage Domain</p>
+                  <p className="text-xs text-dz-muted">Update your .{ROOT_DOMAIN} link</p>
                 </button>
               </div>
             </div>
 
             <div className="card-surface space-y-3 p-6">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                <Megaphone className="h-4 w-4 text-brand-600" />
+              <div className="flex items-center gap-2 text-sm font-extrabold text-dz-text">
+                <Megaphone className="h-4 w-4 text-sky-500" />
                 Free Hosting Plan Status
               </div>
-              <p className="text-xs leading-relaxed text-slate-600">
+              <p className="text-xs leading-relaxed text-dz-muted">
                 Your store is hosted free on Devzard.{' '}
                 {store.showAds
                   ? 'Platform ads from Devzard admins are currently enabled on your storefront.'
                   : 'Ads are currently turned off for your store by Devzard Admin.'}
               </p>
-              <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+              <div className="rounded-xl border border-dz-border bg-dz-elevated p-3 text-xs text-dz-muted">
                 <p>
-                  <strong>Template:</strong> <span className="capitalize">{store.template}</span>
+                  <strong className="text-dz-text">Template:</strong>{' '}
+                  <span className="capitalize">{store.template}</span>
                 </p>
                 <p className="mt-1">
-                  <strong>Products:</strong> {products.length} items
+                  <strong className="text-dz-text">Products:</strong> {products.length} items
                 </p>
                 <p className="mt-1">
-                  <strong>Orders:</strong> {orders.length} received
+                  <strong className="text-dz-text">Orders:</strong> {orders.length} received
                 </p>
               </div>
             </div>
@@ -506,46 +530,54 @@ function MerchantDashboardInner() {
 
       {/* LIVE SPLIT-SCREEN EDITOR TAB */}
       {tab === 'editor' && (
-        <div className="grid gap-6 xl:grid-cols-12">
+        <div className="grid items-start gap-6 xl:grid-cols-12">
           {/* Left Editor Panel */}
-          <div className="card-surface max-h-[82vh] space-y-6 overflow-y-auto p-5 xl:col-span-4">
+          <div className="card-surface space-y-6 p-5 xl:col-span-4 xl:max-h-[82vh] xl:overflow-y-auto">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">Bewelz Live Store Editor</h2>
-              <p className="text-xs text-slate-500">Changes preview instantly on the right. Click Save when done.</p>
+              <h2 className="text-base font-extrabold text-dz-text">Live Store Editor</h2>
+              <p className="text-xs text-dz-muted">Changes preview instantly on the right. Click Save when done.</p>
             </div>
 
-            {/* Template Switcher */}
+            {/* Template Switcher (Dynamic!) */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Template</label>
-              <div className="grid grid-cols-3 gap-2">
-                {TEMPLATES.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() =>
-                      setDraft({
-                        ...draft,
-                        template: t.id as TemplateId,
-                        fontStyle: t.defaultFontStyle,
-                      })
-                    }
-                    className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-                      draft.template === t.id
-                        ? 'border-brand-600 bg-brand-50 text-brand-700'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    {t.id === 'bewelz' ? 'Bewelz' : t.id === 'minimal' ? 'Minimal' : 'TechGrid'}
-                  </button>
-                ))}
+              <label className="block text-xs font-bold uppercase tracking-wider text-dz-dim">Template</label>
+              <div className="grid grid-cols-2 gap-2">
+                {availableTemplates.map((t) => {
+                  const active = draft.template === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          template: t.id,
+                          fontStyle: t.defaultFontStyle || draft.fontStyle,
+                        })
+                      }
+                      className={`truncate rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
+                        active
+                          ? 'border-sky-500 bg-sky-500/15 text-sky-500'
+                          : 'border-dz-border bg-dz-elevated text-dz-muted hover:text-dz-text'
+                      }`}
+                      title={t.name}
+                    >
+                      {t.name}
+                    </button>
+                  );
+                })}
               </div>
+              <p className="text-[11px] text-dz-dim">
+                Note: After switching to a newly uploaded Custom HTML template, click <strong>Save Changes</strong> to
+                load its live iframe preview.
+              </p>
             </div>
 
             {/* Brand Info */}
-            <div className="space-y-3 border-t border-slate-100 pt-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Store Identity</h3>
+            <div className="space-y-3 border-t border-dz-border pt-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-dz-dim">Store Identity</h3>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Store Name</label>
+                <label className="mb-1 block text-xs font-semibold text-dz-muted">Store Name</label>
                 <input
                   value={draft.storeName}
                   onChange={(e) => setDraft({ ...draft, storeName: e.target.value })}
@@ -553,7 +585,7 @@ function MerchantDashboardInner() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Tagline</label>
+                <label className="mb-1 block text-xs font-semibold text-dz-muted">Tagline</label>
                 <input
                   value={draft.tagline}
                   onChange={(e) => setDraft({ ...draft, tagline: e.target.value })}
@@ -562,7 +594,7 @@ function MerchantDashboardInner() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Category</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Category</label>
                   <select
                     value={draft.category}
                     onChange={(e) => setDraft({ ...draft, category: e.target.value })}
@@ -576,7 +608,7 @@ function MerchantDashboardInner() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Currency</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Currency</label>
                   <select
                     value={draft.currency}
                     onChange={(e) => setDraft({ ...draft, currency: e.target.value })}
@@ -599,16 +631,16 @@ function MerchantDashboardInner() {
             </div>
 
             {/* Theme Controls */}
-            <div className="space-y-3 border-t border-slate-100 pt-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Theme &amp; Colors</h3>
+            <div className="space-y-3 border-t border-dz-border pt-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-dz-dim">Store Theme &amp; Colors</h3>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setDraft({ ...draft, themeMode: 'light' })}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold ${
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition ${
                     draft.themeMode === 'light'
-                      ? 'border-brand-600 bg-brand-50 text-brand-700'
-                      : 'border-slate-200 text-slate-600'
+                      ? 'border-sky-500 bg-sky-500/15 text-sky-500'
+                      : 'border-dz-border bg-dz-elevated text-dz-muted'
                   }`}
                 >
                   <Sun className="h-3.5 w-3.5" /> Light
@@ -616,10 +648,10 @@ function MerchantDashboardInner() {
                 <button
                   type="button"
                   onClick={() => setDraft({ ...draft, themeMode: 'dark' })}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold ${
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition ${
                     draft.themeMode === 'dark'
-                      ? 'border-brand-600 bg-brand-50 text-brand-700'
-                      : 'border-slate-200 text-slate-600'
+                      ? 'border-sky-500 bg-sky-500/15 text-sky-500'
+                      : 'border-dz-border bg-dz-elevated text-dz-muted'
                   }`}
                 >
                   <Moon className="h-3.5 w-3.5" /> Dark
@@ -628,13 +660,13 @@ function MerchantDashboardInner() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Primary Color</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Primary Color</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
                       value={draft.themeColor}
                       onChange={(e) => setDraft({ ...draft, themeColor: e.target.value })}
-                      className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200"
+                      className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-dz-border bg-transparent"
                     />
                     <input
                       value={draft.themeColor}
@@ -644,13 +676,13 @@ function MerchantDashboardInner() {
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Accent Color</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Accent Color</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
                       value={draft.accentColor}
                       onChange={(e) => setDraft({ ...draft, accentColor: e.target.value })}
-                      className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200"
+                      className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-dz-border bg-transparent"
                     />
                     <input
                       value={draft.accentColor}
@@ -662,25 +694,25 @@ function MerchantDashboardInner() {
               </div>
 
               <div>
-                <p className="mb-1.5 text-[11px] font-semibold text-slate-500">Quick Color Palettes</p>
+                <p className="mb-1.5 text-[11px] font-semibold text-dz-dim">Quick Color Palettes</p>
                 <div className="flex flex-wrap gap-1.5">
                   {COLOR_PALETTES.map((pal) => (
                     <button
                       key={pal.name}
                       type="button"
                       onClick={() => setDraft({ ...draft, themeColor: pal.primary, accentColor: pal.accent })}
-                      className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 hover:border-slate-400"
+                      className="flex items-center gap-1 rounded-lg border border-dz-border bg-dz-elevated px-2 py-1 text-[10px] font-semibold text-dz-muted hover:border-sky-500"
                       title={pal.name}
                     >
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: pal.primary }} />
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: pal.accent }} />
+                      <span className="h-3 w-3 rounded-full border border-black/15" style={{ backgroundColor: pal.primary }} />
+                      <span className="h-3 w-3 rounded-full border border-black/15" style={{ backgroundColor: pal.accent }} />
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Font Style</label>
+                <label className="mb-1 block text-xs font-semibold text-dz-muted">Font Style</label>
                 <select
                   value={draft.fontStyle}
                   onChange={(e) => setDraft({ ...draft, fontStyle: e.target.value as 'sans' | 'serif' | 'mono' })}
@@ -694,14 +726,14 @@ function MerchantDashboardInner() {
             </div>
 
             {/* Hero & Announcement */}
-            <div className="space-y-3 border-t border-slate-100 pt-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Hero &amp; Announcement</h3>
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <div className="space-y-3 border-t border-dz-border pt-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-dz-dim">Hero &amp; Announcement</h3>
+              <label className="flex items-center gap-2 text-xs font-semibold text-dz-text">
                 <input
                   type="checkbox"
                   checked={draft.showAnnouncement}
                   onChange={(e) => setDraft({ ...draft, showAnnouncement: e.target.checked })}
-                  className="rounded border-slate-300 text-brand-600"
+                  className="h-4 w-4 rounded border-dz-border-strong accent-sky-500"
                 />
                 Show top announcement bar
               </label>
@@ -712,7 +744,7 @@ function MerchantDashboardInner() {
                 className="input-field"
               />
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Hero Headline</label>
+                <label className="mb-1 block text-xs font-semibold text-dz-muted">Hero Headline</label>
                 <input
                   value={draft.heroTitle}
                   onChange={(e) => setDraft({ ...draft, heroTitle: e.target.value })}
@@ -720,7 +752,7 @@ function MerchantDashboardInner() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Hero Subtitle</label>
+                <label className="mb-1 block text-xs font-semibold text-dz-muted">Hero Subtitle</label>
                 <textarea
                   rows={2}
                   value={draft.heroSubtitle}
@@ -737,8 +769,8 @@ function MerchantDashboardInner() {
             </div>
 
             {/* About & Contact */}
-            <div className="space-y-3 border-t border-slate-100 pt-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">About &amp; Contact</h3>
+            <div className="space-y-3 border-t border-dz-border pt-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-dz-dim">About &amp; Contact</h3>
               <textarea
                 rows={3}
                 value={draft.description}
@@ -768,39 +800,49 @@ function MerchantDashboardInner() {
 
           {/* Right Live Preview Panel */}
           <div className="card-surface flex flex-col overflow-hidden xl:col-span-8">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100 px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                <span className="ml-2 rounded-md bg-white px-2.5 py-0.5 font-mono text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dz-border bg-dz-elevated px-4 py-2.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-400" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400" />
+                <span className="ml-2 truncate rounded-md border border-dz-border bg-dz-surface px-2.5 py-0.5 font-mono text-[11px] text-dz-muted">
                   https://{formatStoreUrl(draft.subdomain)}
                 </span>
               </div>
-              <div className="flex items-center gap-1 rounded-lg bg-white p-0.5 shadow-sm">
+              <div className="flex items-center gap-1 rounded-lg border border-dz-border bg-dz-surface p-0.5">
                 <button
                   onClick={() => setPreviewDevice('desktop')}
-                  className={`rounded-md p-1.5 ${previewDevice === 'desktop' ? 'bg-brand-600 text-white' : 'text-slate-500'}`}
+                  className={`rounded-md p-1.5 transition ${
+                    previewDevice === 'desktop' ? 'bg-dz-accent text-dz-accent-fg' : 'text-dz-muted hover:text-dz-text'
+                  }`}
                   title="Desktop preview"
                 >
                   <Monitor className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={() => setPreviewDevice('mobile')}
-                  className={`rounded-md p-1.5 ${previewDevice === 'mobile' ? 'bg-brand-600 text-white' : 'text-slate-500'}`}
+                  className={`rounded-md p-1.5 transition ${
+                    previewDevice === 'mobile' ? 'bg-dz-accent text-dz-accent-fg' : 'text-dz-muted hover:text-dz-text'
+                  }`}
                   title="Mobile preview"
                 >
                   <Smartphone className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
-            <div className="flex max-h-[76vh] justify-center overflow-y-auto bg-slate-200/70 p-3">
+            <div className="flex max-h-[78vh] justify-center overflow-y-auto bg-dz-subtle p-3">
               <div
                 className={`w-full transition-all duration-300 ${
-                  previewDevice === 'mobile' ? 'max-w-[390px] shadow-2xl rounded-2xl overflow-hidden' : ''
+                  previewDevice === 'mobile' ? 'max-w-[390px] overflow-hidden rounded-2xl shadow-2xl ring-1 ring-black/20' : ''
                 }`}
               >
-                <StorefrontRenderer store={draft} products={products} ads={ads} previewMode />
+                <StorefrontRenderer
+                  store={draft}
+                  products={products}
+                  ads={ads}
+                  templateRecord={activePreviewTemplate}
+                  previewMode
+                />
               </div>
             </div>
           </div>
@@ -812,8 +854,8 @@ function MerchantDashboardInner() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900">Store Products</h2>
-              <p className="text-xs text-slate-500">Change product names, prices, stock, badges, and upload new images.</p>
+              <h2 className="text-lg font-extrabold text-dz-text">Store Products</h2>
+              <p className="text-xs text-dz-muted">Change product names, prices, stock, badges, and upload new images.</p>
             </div>
             <button onClick={openAddProduct} className="btn-primary text-xs">
               <Plus className="h-4 w-4" /> Add New Product
@@ -822,9 +864,9 @@ function MerchantDashboardInner() {
 
           {products.length === 0 ? (
             <div className="card-surface py-16 text-center">
-              <Package className="mx-auto h-10 w-10 text-slate-300" />
-              <p className="mt-3 font-bold text-slate-800">No products yet</p>
-              <p className="mt-1 text-sm text-slate-500">Add your first product to start receiving orders.</p>
+              <Package className="mx-auto h-10 w-10 text-dz-dim" />
+              <p className="mt-3 font-bold text-dz-text">No products yet</p>
+              <p className="mt-1 text-sm text-dz-muted">Add your first product to start receiving orders.</p>
               <button onClick={openAddProduct} className="btn-primary mt-4">
                 <Plus className="h-4 w-4" /> Add Product
               </button>
@@ -833,7 +875,7 @@ function MerchantDashboardInner() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {products.map((p) => (
                 <div key={p.id} className="card-surface flex flex-col overflow-hidden">
-                  <div className="relative aspect-square bg-slate-100">
+                  <div className="relative aspect-square bg-dz-elevated">
                     <SafeImage
                       src={p.imageUrl}
                       alt={p.name}
@@ -842,35 +884,32 @@ function MerchantDashboardInner() {
                       className="h-full w-full object-cover"
                     />
                     {p.badge && (
-                      <span className="absolute left-2 top-2 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">
+                      <span className="absolute left-2 top-2 rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-black shadow">
                         {p.badge}
                       </span>
                     )}
                   </div>
                   <div className="flex flex-1 flex-col p-4">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{p.category}</span>
-                    <h3 className="mt-0.5 line-clamp-1 text-sm font-bold text-slate-900">{p.name}</h3>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-dz-dim">{p.category}</span>
+                    <h3 className="mt-0.5 line-clamp-1 text-sm font-bold text-dz-text">{p.name}</h3>
                     <div className="mt-1 flex items-baseline gap-2">
-                      <span className="text-sm font-extrabold text-brand-700">
+                      <span className="text-sm font-extrabold text-sky-500">
                         {formatPrice(p.price, draft.currency)}
                       </span>
                       {p.oldPrice > p.price && (
-                        <span className="text-xs text-slate-400 line-through">
+                        <span className="text-xs text-dz-dim line-through">
                           {formatPrice(p.oldPrice, draft.currency)}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">Stock: {p.stock}</p>
+                    <p className="mt-1 text-xs text-dz-muted">Stock: {p.stock}</p>
                     <div className="mt-auto flex gap-2 pt-3">
-                      <button
-                        onClick={() => openEditProduct(p)}
-                        className="btn-secondary flex-1 py-1.5 text-xs"
-                      >
+                      <button onClick={() => openEditProduct(p)} className="btn-secondary flex-1 py-1.5 text-xs">
                         <Pencil className="h-3.5 w-3.5" /> Edit
                       </button>
                       <button
                         onClick={() => handleDeleteProduct(p.id)}
-                        className="rounded-xl border border-rose-200 px-2.5 py-1.5 text-rose-600 hover:bg-rose-50"
+                        className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-rose-500 hover:bg-rose-500/20"
                         title="Delete product"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -887,18 +926,18 @@ function MerchantDashboardInner() {
       {/* ORDERS TAB */}
       {tab === 'orders' && (
         <div className="card-surface overflow-hidden">
-          <div className="border-b border-slate-100 p-5">
-            <h2 className="text-lg font-extrabold text-slate-900">Customer Orders</h2>
-            <p className="text-xs text-slate-500">Orders placed directly on your storefront appear here.</p>
+          <div className="border-b border-dz-border p-5">
+            <h2 className="text-lg font-extrabold text-dz-text">Customer Orders</h2>
+            <p className="text-xs text-dz-muted">Orders placed directly on your storefront appear here.</p>
           </div>
           {orders.length === 0 ? (
-            <div className="py-16 text-center text-sm text-slate-500">
+            <div className="py-16 text-center text-sm text-dz-muted">
               No orders yet. Share your store link to get your first order!
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-500">
+                <thead className="border-b border-dz-border bg-dz-elevated text-xs font-bold uppercase text-dz-muted">
                   <tr>
                     <th className="px-4 py-3">Order</th>
                     <th className="px-4 py-3">Customer</th>
@@ -907,33 +946,33 @@ function MerchantDashboardInner() {
                     <th className="px-4 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-dz-border">
                   {orders.map((o) => (
                     <tr key={o.id} className="align-top">
                       <td className="px-4 py-3">
-                        <p className="font-mono text-xs font-bold text-slate-900">{o.orderNumber}</p>
-                        <p className="text-[11px] text-slate-400">{new Date(o.createdAt).toLocaleDateString()}</p>
+                        <p className="font-mono text-xs font-bold text-dz-text">{o.orderNumber}</p>
+                        <p className="text-[11px] text-dz-dim">{new Date(o.createdAt).toLocaleDateString()}</p>
                       </td>
                       <td className="px-4 py-3 text-xs">
-                        <p className="font-bold text-slate-800">{o.customerName}</p>
-                        <p className="text-slate-500">{o.customerPhone}</p>
-                        <p className="max-w-xs text-slate-500">{o.shippingAddress}</p>
+                        <p className="font-bold text-dz-text">{o.customerName}</p>
+                        <p className="text-dz-muted">{o.customerPhone}</p>
+                        <p className="max-w-xs text-dz-muted">{o.shippingAddress}</p>
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">
+                      <td className="px-4 py-3 text-xs text-dz-muted">
                         {o.items.map((it, idx) => (
                           <div key={idx}>
                             {it.quantity}× {it.name}
                           </div>
                         ))}
                       </td>
-                      <td className="px-4 py-3 font-extrabold text-slate-900">
+                      <td className="px-4 py-3 font-extrabold text-dz-text">
                         {formatPrice(o.totalAmount, o.currency)}
                       </td>
                       <td className="px-4 py-3">
                         <select
                           value={o.status}
                           onChange={(e) => handleOrderStatus(o.id, e.target.value as OrderStatus)}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold capitalize outline-none"
+                          className="rounded-lg border border-dz-border-strong bg-dz-elevated px-2.5 py-1.5 text-xs font-semibold capitalize text-dz-text outline-none"
                         >
                           <option value="pending">Pending</option>
                           <option value="processing">Processing</option>
@@ -956,25 +995,25 @@ function MerchantDashboardInner() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="card-surface space-y-5 p-6">
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900">Free Devzard Domain</h2>
-              <p className="text-xs text-slate-500">Choose your unique store address like example.{ROOT_DOMAIN}</p>
+              <h2 className="text-lg font-extrabold text-dz-text">Free Devzard Domain</h2>
+              <p className="text-xs text-dz-muted">Choose your unique store address like example.{ROOT_DOMAIN}</p>
             </div>
 
-            <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-brand-500">
+            <div className="flex overflow-hidden rounded-xl border border-dz-border-strong bg-dz-surface focus-within:border-sky-500">
               <input
                 value={domainInput}
                 onChange={(e) => setDomainInput(sanitizeSubdomain(e.target.value))}
-                className="w-full px-3.5 py-2.5 font-mono text-sm outline-none"
+                className="w-full bg-transparent px-3.5 py-2.5 font-mono text-sm text-dz-text outline-none"
               />
-              <span className="flex items-center border-l border-slate-200 bg-slate-50 px-3.5 font-mono text-xs font-bold text-slate-500">
+              <span className="flex items-center border-l border-dz-border bg-dz-elevated px-3.5 font-mono text-xs font-bold text-dz-muted">
                 .{ROOT_DOMAIN}
               </span>
             </div>
 
             {checkingDomain ? (
-              <p className="text-xs text-slate-500">Checking availability...</p>
+              <p className="text-xs text-dz-muted">Checking availability...</p>
             ) : domainStatus ? (
-              <p className={`text-xs font-semibold ${domainStatus.available ? 'text-emerald-600' : 'text-rose-600'}`}>
+              <p className={`text-xs font-semibold ${domainStatus.available ? 'text-emerald-500' : 'text-rose-500'}`}>
                 {domainStatus.available ? '✓ Available!' : `✕ ${domainStatus.reason}`}
               </p>
             ) : null}
@@ -1003,16 +1042,16 @@ function MerchantDashboardInner() {
 
           <div className="card-surface space-y-5 p-6">
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900">Launch Status</h2>
-              <p className="text-xs text-slate-500">Control whether visitors can discover and shop your store.</p>
+              <h2 className="text-lg font-extrabold text-dz-text">Launch Status</h2>
+              <p className="text-xs text-dz-muted">Control whether visitors can discover and shop your store.</p>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex items-center justify-between rounded-xl border border-dz-border bg-dz-elevated p-4">
               <div className="flex items-center gap-3">
-                <CheckCircle2 className={`h-6 w-6 ${store.isLive ? 'text-emerald-500' : 'text-slate-400'}`} />
+                <CheckCircle2 className={`h-6 w-6 ${store.isLive ? 'text-emerald-500' : 'text-dz-dim'}`} />
                 <div>
-                  <p className="text-sm font-bold text-slate-900">{store.isLive ? 'Store is LIVE' : 'Store is in DRAFT'}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-bold text-dz-text">{store.isLive ? 'Store is LIVE' : 'Store is in DRAFT'}</p>
+                  <p className="text-xs text-dz-muted">
                     {store.isLive ? 'Visible in Devzard Explore & open for orders.' : 'Hidden from public visitors.'}
                   </p>
                 </div>
@@ -1026,9 +1065,9 @@ function MerchantDashboardInner() {
               </button>
             </div>
 
-            <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-rose-700">Danger Zone</h3>
-              <p className="mt-1 text-xs text-rose-600">
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-rose-500">Danger Zone</h3>
+              <p className="mt-1 text-xs text-dz-muted">
                 Deleting your store frees your slot, but permanently removes all products and orders.
               </p>
               <button onClick={handleDeleteStore} className="btn-danger mt-3 py-2 text-xs">
@@ -1042,18 +1081,21 @@ function MerchantDashboardInner() {
       {/* Product Add/Edit Modal */}
       {productModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onClick={() => setProductModalOpen(false)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            className="card-surface max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-slate-900">
+              <h3 className="text-lg font-extrabold text-dz-text">
                 {editingProduct ? 'Edit Product' : 'Add New Product'}
               </h3>
-              <button onClick={() => setProductModalOpen(false)} className="rounded-lg p-1 hover:bg-slate-100">
+              <button
+                onClick={() => setProductModalOpen(false)}
+                className="rounded-lg p-1 text-dz-muted hover:bg-dz-elevated hover:text-dz-text"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -1067,7 +1109,7 @@ function MerchantDashboardInner() {
               />
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Product Name *</label>
+                <label className="mb-1 block text-xs font-semibold text-dz-muted">Product Name *</label>
                 <input
                   required
                   value={productForm.name}
@@ -1079,7 +1121,7 @@ function MerchantDashboardInner() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Price ({draft.currency}) *</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Price ({draft.currency}) *</label>
                   <input
                     type="number"
                     required
@@ -1091,7 +1133,7 @@ function MerchantDashboardInner() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Old / Compare Price</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Old / Compare Price</label>
                   <input
                     type="number"
                     min={0}
@@ -1105,7 +1147,7 @@ function MerchantDashboardInner() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Category</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Category</label>
                   <input
                     value={productForm.category}
                     onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
@@ -1113,7 +1155,7 @@ function MerchantDashboardInner() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Stock</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Stock</label>
                   <input
                     type="number"
                     min={0}
@@ -1123,7 +1165,7 @@ function MerchantDashboardInner() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Badge</label>
+                  <label className="mb-1 block text-xs font-semibold text-dz-muted">Badge</label>
                   <input
                     value={productForm.badge}
                     onChange={(e) => setProductForm({ ...productForm, badge: e.target.value })}
@@ -1134,7 +1176,7 @@ function MerchantDashboardInner() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Description</label>
+                <label className="mb-1 block text-xs font-semibold text-dz-muted">Description</label>
                 <textarea
                   rows={3}
                   value={productForm.description}

@@ -1,5 +1,6 @@
 import type { DatabaseSchema } from './types';
 import { hashPassword } from './security';
+import { TEMPLATES } from './templates';
 
 export function buildSeedData(): DatabaseSchema {
   const now = new Date().toISOString();
@@ -695,5 +696,6 @@ export function buildSeedData(): DatabaseSchema {
         updatedAt: now,
       },
     ],
+    templates: TEMPLATES.map((t) => ({ ...t })),
   };
 }

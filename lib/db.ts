@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type { DatabaseSchema, SafeUser, User } from './types';
 import { buildSeedData } from './seed';
+import { TEMPLATES } from './templates';
 
 const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || './data');
 const DB_FILE = path.join(DATA_DIR, 'devzard.json');
@@ -40,6 +41,10 @@ function loadDbFromDisk(): DatabaseSchema {
   parsed.bookmarks = parsed.bookmarks || [];
   parsed.likes = parsed.likes || [];
   parsed.ads = parsed.ads || [];
+  parsed.templates =
+    Array.isArray(parsed.templates) && parsed.templates.length > 0
+      ? parsed.templates
+      : TEMPLATES.map((t) => ({ ...t }));
   cachedDb = parsed;
   return parsed;
 }

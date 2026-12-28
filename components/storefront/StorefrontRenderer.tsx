@@ -20,8 +20,9 @@ import {
   Phone,
   ShoppingCart,
 } from 'lucide-react';
-import type { Ad, Product, Store } from '@/lib/types';
+import type { Ad, Product, Store, TemplateRecord } from '@/lib/types';
 import { formatPrice, formatStoreUrl } from '@/lib/constants';
+import { renderCustomTemplateHtml } from '@/lib/templates';
 import { SafeImage } from '@/components/SafeImage';
 import { AdBanner } from '@/components/AdBanner';
 import { useAuth } from '@/components/AuthProvider';
@@ -31,6 +32,7 @@ interface StorefrontRendererProps {
   store: Store;
   products: Product[];
   ads?: Ad[];
+  templateRecord?: TemplateRecord | null;
   previewMode?: boolean;
   initialLiked?: boolean;
   initialBookmarked?: boolean;
@@ -45,10 +47,20 @@ export function StorefrontRenderer({
   store,
   products,
   ads = [],
+  templateRecord = null,
   previewMode = false,
   initialLiked = false,
   initialBookmarked = false,
 }: StorefrontRendererProps) {
+  // Custom uploaded HTML template — rendered safely inside a sandboxed iframe!
+  const customHtmlDoc = useMemo(() => {
+    if (templateRecord?.kind === 'custom_html' && templateRecord.htmlContent) {
+      return renderCustomTemplateHtml(templateRecord.htmlContent, store, products, ads);
+    }
+    return null;
+  }, [templateRecord, store, products, ads]);
+
+  const effectiveLayout = templateRecord?.baseTemplate || store.template;
   const { user, refreshAuth } = useAuth();
   const { toast } = useToast();
 
@@ -207,6 +219,19 @@ export function StorefrontRenderer({
   const navBg = isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200/80';
   const mutedText = isDark ? 'text-slate-400' : 'text-slate-500';
 
+  if (customHtmlDoc) {
+    return (
+      <div className="w-full overflow-hidden rounded-xl bg-white">
+        <iframe
+          title={`${store.storeName} Storefront`}
+          srcDoc={customHtmlDoc}
+          sandbox="allow-scripts allow-popups"
+          className={`w-full border-0 ${previewMode ? 'h-[680px]' : 'min-h-screen h-[100vh]'}`}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`dz-storefront-scope ${surface} ${fontClass} ${previewMode ? 'min-h-[600px] rounded-xl overflow-hidden' : 'min-h-screen'}`}>
       {/* Announcement Bar */}
@@ -305,7 +330,7 @@ export function StorefrontRenderer({
       </header>
 
       {/* Hero Section — adapts to template */}
-      {store.template === 'minimal' ? (
+      {effectiveLayout === 'minimal' ? (
         <section className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:py-16">
           <div className="space-y-5">
             <span
@@ -353,7 +378,7 @@ export function StorefrontRenderer({
               className="absolute inset-0"
               style={{
                 background:
-                  store.template === 'techgrid'
+                  effectiveLayout === 'techgrid'
                     ? `linear-gradient(120deg, rgba(2,6,23,0.92) 0%, rgba(2,6,23,0.65) 55%, ${primary}55 100%)`
                     : `linear-gradient(100deg, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.55) 60%, ${primary}44 100%)`,
               }}
@@ -365,7 +390,7 @@ export function StorefrontRenderer({
                   style={{ backgroundColor: accent }}
                 >
                   <Sparkles className="h-3 w-3" />
-                  {store.template === 'techgrid' ? 'TECH DROP' : 'BEWELZ EDITION'} · {store.category}
+                  {effectiveLayout === 'techgrid' ? 'TECH DROP' : 'BEWELZ EDITION'} · {store.category}
                 </span>
                 <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
                   {store.heroTitle || store.storeName}
@@ -419,7 +444,7 @@ export function StorefrontRenderer({
               className={`w-full rounded-xl border py-2.5 pl-9 pr-3 text-sm outline-none transition ${
                 isDark
                   ? 'border-slate-700 bg-slate-900 text-slate-100 placeholder-slate-500 focus:border-sky-500'
-                  : 'border-slate-200 bg-white text-slate-900 placeholder-slate-400 focus:border-brand-500'
+                  : 'border-slate-200 bg-white text-slate-900 placeholder-slate-400 focus:border-sky-500'
               }`}
             />
           </div>

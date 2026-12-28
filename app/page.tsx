@@ -100,36 +100,36 @@ export default function ExplorePage() {
                 and launch your own Bewelz e-commerce store in minutes.
               </p>
 
-          <div className="flex flex-wrap gap-3">
-            {user ? (
-              user.isMerchant || user.role === 'admin' || myStoreId ? (
-                <Link
-                  href="/merchant"
-                  className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
-                >
-                  <StoreIcon className="h-4 w-4" />
-                  Open Merchant Admin
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : (
-                <Link
-                  href="/account"
-                  className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  Become a Merchant (Free)
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              )
-            ) : (
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
-              >
-                Launch Free Store
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            )}
+              <div className="flex flex-wrap gap-3">
+                {user ? (
+                  user.isMerchant || user.role === 'admin' || myStoreId ? (
+                    <Link
+                      href="/merchant"
+                      className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
+                    >
+                      <StoreIcon className="h-4 w-4" />
+                      Open Merchant Admin
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/account"
+                      className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      Become a Merchant (Free)
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  )
+                ) : (
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
+                  >
+                    Launch Free Store
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
                 <Link
                   href="/templates"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"

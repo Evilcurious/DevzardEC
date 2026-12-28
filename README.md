@@ -10,8 +10,8 @@ Devzard is a self-hosted multi-tenant e-commerce platform built with **Next.js 1
 
 - **Explore Dashboard (`/`)** — Browse hosted stores, search, filter by category, sort by Trending / Most Liked / Most Bookmarked / Most Viewed / Newest, Featured spotlight, like & bookmark stores, and see active Devzard ads.
 - **Authentication (`/register`, `/login`)** — Email + password + repeat password registration, email + password login, scrypt password hashing with per-user random salt, secure `HttpOnly` sessions, and ready-to-use **Google Sign-In / Sign-Up** OAuth 2.0 routes.
-- **Account Management (`/account`)** — Edit username, email, bio, and profile picture (upload or URL); change password; view bookmarked & liked stores; one-click **Become a Merchant** free upgrade.
-- **Templates Gallery (`/templates`)** — Preview and launch **Bewelz E-commerce** (flagship), **Minimal Luxe**, or **Tech Nova Grid**.
+- **Account Management (`/account`)** — Edit username, email, bio, and profile picture (upload or URL); change password; switch platform theme (**White, Silver, Black, OLED**); view bookmarked & liked stores; one-click **Become a Merchant** free upgrade.
+- **Templates Gallery (`/templates`) & Template Maker Guide (`/template-maker` / [`TEMPLATE_MAKER.md`](./TEMPLATE_MAKER.md))** — Preview and launch dynamic templates (built-in **Bewelz E-commerce**, **Minimal Luxe**, **Tech Nova Grid**, plus any admin-uploaded preset or custom HTML/CSS templates). Full developer guide with placeholders reference, downloadable starter HTML/JSON files, and security checklist.
 - **Private Merchant Admin Dashboard (`/merchant`)** — Strictly restricted to the store owner (or Devzard admin):
   - **Overview Analytics**: Views, likes, bookmarks, revenue, orders count, and ad plan status.
   - **Live Split-Screen Store Editor**: Edit store name, tagline, description, template, dark/light mode, primary & accent colors, quick color palettes, font style, announcement bar, hero headline/subtitle/image, logo, currency, and contact details with instant **Desktop / Mobile live preview**.
@@ -22,6 +22,7 @@ Devzard is a self-hosted multi-tenant e-commerce platform built with **Next.js 1
 - **Devzard Platform Admin Panel (`/admin`)** — Strictly restricted to `role === 'admin'`:
   - Platform-wide KPI overview (users, merchants, stores, products, orders, GMV, views, likes, bookmarks, ad clicks/impressions).
   - **Manage Websites**: View all stores, add new websites directly, toggle **Ads ON/OFF per store**, **Featured**, **Verified**, **Suspended/Active**, jump into any store's editor, or remove stores.
+  - **Templates Manager**: Upload new **Preset** or **Custom HTML/CSS** templates (via form or `.json`/`.html` import), edit metadata & HTML source, **hide/show** templates from merchants without breaking existing stores, or **delete** unused/old templates (reassigning orphaned stores safely to Bewelz).
   - **Ads Manager**: Create, edit, pause/activate, and delete sponsored banners. Target **Explore only**, **Storefronts only**, **Both**, or a **specific merchant store**. Tracks impressions & clicks.
   - **Users Manager**: Search users, grant/revoke merchant status, promote/demote admins, suspend or delete users.
 - **Zero External Database Required** — Stores data atomically in `./data/devzard.json` and uploaded images in `./data/uploads/` (served securely via `/api/uploads/[filename]`). Works identically locally, on a VPS, or inside Docker!
