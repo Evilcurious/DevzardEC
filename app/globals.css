@@ -129,47 +129,49 @@
   border-bottom: 1px solid var(--dz-border);
 }
 
-.input-field {
-  background-color: var(--dz-surface);
-  border: 1px solid var(--dz-border-strong);
-  color: var(--dz-text);
-  @apply w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition;
-}
-.input-field::placeholder {
-  color: var(--dz-text-subtle);
-}
-.input-field:focus {
-  border-color: var(--dz-cyan);
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
-}
+@layer components {
+  .input-field {
+    background-color: var(--dz-surface);
+    border: 1px solid var(--dz-border-strong);
+    color: var(--dz-text);
+    @apply w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition;
+  }
+  .input-field::placeholder {
+    color: var(--dz-text-subtle);
+  }
+  .input-field:focus {
+    border-color: var(--dz-cyan);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+  }
 
-.btn-primary {
-  background-color: var(--dz-accent);
-  color: var(--dz-accent-fg);
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
-}
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--dz-accent-hover);
-}
+  .btn-primary {
+    background-color: var(--dz-accent);
+    color: var(--dz-accent-fg);
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--dz-accent-hover);
+  }
 
-.btn-secondary {
-  background-color: var(--dz-surface);
-  border: 1px solid var(--dz-border-strong);
-  color: var(--dz-text);
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
-}
-.btn-secondary:hover:not(:disabled) {
-  background-color: var(--dz-surface-elevated);
-}
+  .btn-secondary {
+    background-color: var(--dz-surface);
+    border: 1px solid var(--dz-border-strong);
+    color: var(--dz-text);
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--dz-surface-elevated);
+  }
 
-.btn-danger {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
-}
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
 
-.card-surface {
-  background-color: var(--dz-surface);
-  border: 1px solid var(--dz-border);
-  @apply rounded-2xl shadow-sm transition-colors duration-200;
+  .card-surface {
+    background-color: var(--dz-surface);
+    border: 1px solid var(--dz-border);
+    @apply rounded-2xl shadow-sm transition-colors duration-200;
+  }
 }
 
 /* Harmonize subtle helper colors inside silver / black / oled */

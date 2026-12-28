@@ -69,9 +69,9 @@ export function Navbar() {
         <nav className="hidden items-center gap-1 md:flex">
           {navLink('/', 'Explore', Compass)}
           {navLink('/templates', 'Templates', LayoutGrid)}
-          {navLink('/template-maker', 'Template Maker', BookOpen)}
           {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
             navLink('/merchant', 'Merchant Admin', Store)}
+          {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
           {user?.role === 'admin' && navLink('/admin', 'Devzard Admin', ShieldCheck)}
         </nav>
 
@@ -137,10 +137,10 @@ export function Navbar() {
           <div className="flex flex-col gap-1">
             {navLink('/', 'Explore Stores', Compass)}
             {navLink('/templates', 'Templates', LayoutGrid)}
-            {navLink('/template-maker', 'Template Maker', BookOpen)}
             {user && navLink('/account', 'My Account', UserIcon)}
             {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
               navLink('/merchant', 'Merchant Admin', Store)}
+            {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
             {user?.role === 'admin' && navLink('/admin', 'Devzard Admin', ShieldCheck)}
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-dz-border pt-3">

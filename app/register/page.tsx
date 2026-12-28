@@ -62,10 +62,10 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-dz-bg text-dz-text">
       <Navbar />
-      <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:py-16">
-        <div className="card-surface p-6 sm:p-8">
-          <div className="mb-6 text-center">
-            <div className="mb-3 flex justify-center">
+      <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-8 sm:py-10">
+        <div className="card-surface p-6 sm:p-7">
+          <div className="mb-5 text-center">
+            <div className="mb-2.5 flex justify-center">
               <DevzardLogo variant="full" size="md" />
             </div>
             <h1 className="text-2xl font-extrabold text-dz-text">Create your Devzard account</h1>

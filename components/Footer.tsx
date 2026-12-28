@@ -30,11 +30,6 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/template-maker" className="hover:text-sky-500">
-                Template Maker Guide
-              </Link>
-            </li>
-            <li>
               <Link href="/merchant" className="hover:text-sky-500">
                 Merchant Dashboard
               </Link>

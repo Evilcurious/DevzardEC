@@ -45,14 +45,16 @@ export default function TemplatesPage() {
           </h1>
           <p className="mt-3 text-base text-dz-muted">
             Launch instantly with our flagship <strong className="text-dz-text">Bewelz E-commerce</strong> template or
-            any admin-uploaded design — complete with your private Merchant Admin Editor.
+            any published design — complete with your private Merchant Admin Editor.
           </p>
-          <div className="mt-5">
-            <Link href="/template-maker" className="btn-secondary text-xs">
-              <BookOpen className="h-4 w-4 text-sky-500" />
-              Open Template Maker Guide
-            </Link>
-          </div>
+          {user?.role === 'admin' && (
+            <div className="mt-5">
+              <Link href="/template-maker" className="btn-secondary text-xs">
+                <BookOpen className="h-4 w-4 text-sky-500" />
+                Open Template Maker Guide (Admin)
+              </Link>
+            </div>
+          )}
         </div>
 
         {loading ? (

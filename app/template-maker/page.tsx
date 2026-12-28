@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   BookOpen,
   Code2,
@@ -16,10 +17,12 @@ import {
   ArrowRight,
   FileJson,
   FileCode2,
+  Loader2,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { STARTER_CUSTOM_HTML } from '@/lib/templates';
+import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
 
 const SAMPLE_JSON_MANIFEST = JSON.stringify(
@@ -106,8 +109,46 @@ function downloadTextFile(filename: string, content: string, mime: string) {
 }
 
 export default function TemplateMakerPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-dz-bg text-dz-text">
+        <Navbar />
+        <div className="flex justify-center py-24">
+          <Loader2 className="h-8 w-8 animate-spin text-sky-500" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-dz-bg text-dz-text">
+        <Navbar />
+        <div className="mx-auto max-w-md px-4 py-20 text-center">
+          <div className="card-surface p-8">
+            <ShieldCheck className="mx-auto h-12 w-12 text-rose-500" />
+            <h1 className="mt-4 text-xl font-extrabold text-dz-text">Devzard Admin Only</h1>
+            <p className="mt-2 text-sm text-dz-muted">
+              The Template Maker guide is restricted exclusively to Devzard platform administrators.
+            </p>
+            <div className="mt-6 flex justify-center gap-2">
+              <button onClick={() => router.push('/')} className="btn-secondary">
+                Back to Explore
+              </button>
+              <button onClick={() => router.push('/login')} className="btn-primary">
+                Admin Sign In
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleCopy = async (id: string, text: string) => {
     try {
