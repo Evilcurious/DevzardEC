@@ -33,6 +33,7 @@ import { SafeImage } from '@/components/SafeImage';
 import { AdBanner } from '@/components/AdBanner';
 import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
+import { DijlaStorefront } from './DijlaStorefront';
 
 interface StorefrontRendererProps {
   store: Store;
@@ -248,6 +249,20 @@ export function StorefrontRenderer({
           className={`w-full border-0 ${previewMode ? 'h-[680px]' : 'min-h-screen h-[100vh]'}`}
         />
       </div>
+    );
+  }
+
+  // Render the exact full dawooddemo.vercel.app (store branch) website for the Dijla template!
+  if (isDijla) {
+    return (
+      <DijlaStorefront
+        store={store}
+        products={products}
+        ads={ads}
+        previewMode={previewMode}
+        initialLiked={initialLiked}
+        initialBookmarked={initialBookmarked}
+      />
     );
   }
 
