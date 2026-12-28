@@ -1,25 +1,22 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { APP_URL } from '@/lib/constants';
+import { getGoogleOAuthConfig } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const cfg = getGoogleOAuthConfig(new URL(req.url).origin);
 
-  if (!clientId || !clientSecret) {
+  if (!cfg.configured) {
     const loginUrl = new URL('/login?error=google_not_configured', req.url);
     return NextResponse.redirect(loginUrl);
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || APP_URL || new URL(req.url).origin;
-  const redirectUri = `${baseUrl.replace(/\/$/, '')}/api/auth/google/callback`;
   const state = crypto.randomBytes(16).toString('hex');
 
   const params = new URLSearchParams({
-    client_id: clientId,
-    redirect_uri: redirectUri,
+    client_id: cfg.clientId,
+    redirect_uri: cfg.redirectUri,
     response_type: 'code',
     scope: 'openid email profile',
     state,
@@ -30,7 +27,7 @@ export async function GET(req: Request) {
   res.cookies.set('devzard_oauth_state', state, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.COOKIE_SECURE === 'true',
+    secure: process.env.COOKIE_SECURE === 'true' || cfg.baseUrl.startsWith('https://'),
     path: '/',
     maxAge: 600,
   });

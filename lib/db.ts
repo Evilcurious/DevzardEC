@@ -45,6 +45,33 @@ function loadDbFromDisk(): DatabaseSchema {
     Array.isArray(parsed.templates) && parsed.templates.length > 0
       ? parsed.templates
       : TEMPLATES.map((t) => ({ ...t }));
+
+  // Auto-migrate removed templates (bewelz, techgrid) and ensure flagship 'dijla' exists
+  const hadRemoved = parsed.templates.some((t) => t.id === 'bewelz' || t.id === 'techgrid');
+  if (hadRemoved) {
+    parsed.templates = parsed.templates.filter((t) => t.id !== 'bewelz' && t.id !== 'techgrid');
+  }
+  const dijlaSeed = TEMPLATES.find((t) => t.id === 'dijla');
+  if (dijlaSeed && !parsed.templates.some((t) => t.id === 'dijla')) {
+    parsed.templates.unshift({ ...dijlaSeed });
+  }
+  for (const st of parsed.stores) {
+    if (st.template === 'bewelz' || st.template === 'techgrid') {
+      st.template = 'dijla';
+    }
+  }
+  // Ensure existing DB doesn't break if template list ended up empty
+  if (parsed.templates.length === 0) {
+    parsed.templates = TEMPLATES.map((t) => ({ ...t }));
+  }
+
+  // Persist template migration once so API reads stay aligned immediately
+  if (hadRemoved) {
+    const tmpFile = `${DB_FILE}.${process.pid}.${Date.now()}.migrate.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(parsed, null, 2), 'utf-8');
+    fs.renameSync(tmpFile, DB_FILE);
+  }
+
   cachedDb = parsed;
   return parsed;
 }

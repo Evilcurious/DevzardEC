@@ -13,7 +13,7 @@ export function Footer() {
           </Link>
           <p className="text-sm text-dz-muted">
             Free online store hosting, free <span className="font-mono text-xs text-dz-text">*.{ROOT_DOMAIN}</span>{' '}
-            subdomains, and the Bewelz live e-commerce editor for modern merchants.
+            subdomains, and the live e-commerce store editor for modern merchants.
           </p>
         </div>
         <div>

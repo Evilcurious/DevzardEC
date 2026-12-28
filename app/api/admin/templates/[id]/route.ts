@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/auth';
 import { mutateDb } from '@/lib/db';
 import { isSafeHexColor, sanitizeUrl } from '@/lib/security';
 
-const VALID_BASES = new Set(['bewelz', 'minimal', 'techgrid']);
+const VALID_BASES = new Set(['dijla', 'minimal']);
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const { error } = requireAdmin();
@@ -22,7 +22,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       if (typeof body.isHidden === 'boolean') target.isHidden = body.isHidden;
       if (typeof body.isFlagship === 'boolean') target.isFlagship = body.isFlagship;
       if (VALID_BASES.has(body.baseTemplate)) {
-        target.baseTemplate = body.baseTemplate as 'bewelz' | 'minimal' | 'techgrid';
+        target.baseTemplate = body.baseTemplate as 'dijla' | 'minimal';
       }
       if (body.defaultThemeMode === 'light' || body.defaultThemeMode === 'dark') {
         target.defaultThemeMode = body.defaultThemeMode;
@@ -66,12 +66,12 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     const idx = d.templates.findIndex((t) => t.id === params.id);
     if (idx < 0) return { notFound: true };
     const target = d.templates[idx];
-    if (target.id === 'bewelz') {
-      return { blocked: 'The core Bewelz flagship template cannot be deleted — you can hide it instead.' };
+    if (target.id === 'dijla') {
+      return { blocked: 'The core Dijla Fresh Market flagship template cannot be deleted — you can hide it instead.' };
     }
-    // Reassign any stores using this removed template back to 'bewelz' safely
+    // Reassign any stores using this removed template back to 'dijla' safely
     for (const s of d.stores) {
-      if (s.template === target.id) s.template = 'bewelz';
+      if (s.template === target.id) s.template = 'dijla';
     }
     d.templates.splice(idx, 1);
     return { ok: true };

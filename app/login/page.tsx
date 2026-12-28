@@ -24,7 +24,7 @@ function LoginFormContent() {
   useEffect(() => {
     const errParam = searchParams.get('error');
     if (errParam === 'google_not_configured') {
-      setError('Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env (see README.md).');
+      setError('Google Sign-In is not configured yet. A Devzard admin can enable it in Admin Panel → Platform Setup.');
     } else if (errParam) {
       setError('Google Sign-In could not be completed. Please try again or log in with email.');
     }

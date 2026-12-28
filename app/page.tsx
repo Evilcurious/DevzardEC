@@ -97,7 +97,7 @@ export default function ExplorePage() {
               </h1>
               <p className="max-w-xl text-base text-zinc-300 sm:text-lg">
                 Discover independent shops, bookmark and like your favorites — or upgrade your account to a Merchant
-                and launch your own Bewelz e-commerce store in minutes.
+                and launch your own storefront in minutes.
               </p>
 
               <div className="flex flex-wrap gap-3">
@@ -135,7 +135,7 @@ export default function ExplorePage() {
                   className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
                 >
                   <Palette className="h-4 w-4" />
-                  View Bewelz Template
+                  Browse Templates
                 </Link>
               </div>
             </div>
@@ -148,7 +148,7 @@ export default function ExplorePage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
                   { icon: Globe, title: '1 Free Domain', desc: `Claim yourstore.${ROOT_DOMAIN} with instant live routing.` },
-                  { icon: Palette, title: 'Bewelz Editor', desc: 'Edit store name, theme, hero & products in real time.' },
+                  { icon: Palette, title: 'Live Store Editor', desc: 'Edit store name, theme, hero & products in real time.' },
                   { icon: Bookmark, title: 'Bookmark & Like', desc: 'Save favorite shops and track trending creators.' },
                   { icon: TrendingUp, title: 'Orders Dashboard', desc: 'Built-in cart, checkout & private merchant panel.' },
                 ].map((item) => (

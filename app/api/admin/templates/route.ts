@@ -8,7 +8,7 @@ import type { TemplateKind, TemplateRecord } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 const VALID_KINDS = new Set<TemplateKind>(['builtin', 'preset', 'custom_html']);
-const VALID_BASES = new Set(['bewelz', 'minimal', 'techgrid']);
+const VALID_BASES = new Set(['dijla', 'minimal']);
 
 export async function GET() {
   const { error } = requireAdmin();
@@ -53,8 +53,8 @@ export async function POST(req: Request) {
         : 'preset';
 
     const baseTemplate = VALID_BASES.has(body.baseTemplate)
-      ? (body.baseTemplate as 'bewelz' | 'minimal' | 'techgrid')
-      : 'bewelz';
+      ? (body.baseTemplate as 'dijla' | 'minimal')
+      : 'dijla';
 
     const htmlContent = kind === 'custom_html' ? String(body.htmlContent || '').slice(0, 200000) : undefined;
     if (kind === 'custom_html' && !htmlContent?.trim()) {

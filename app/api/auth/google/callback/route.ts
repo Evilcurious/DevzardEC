@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import crypto from 'crypto';
-import { APP_URL } from '@/lib/constants';
+import { getGoogleOAuthConfig } from '@/lib/settings';
 import { mutateDb, readDb } from '@/lib/db';
 import { attachSessionCookie, createSession } from '@/lib/auth';
 
@@ -13,10 +13,9 @@ export async function GET(req: Request) {
   const state = url.searchParams.get('state');
   const expectedState = cookies().get('devzard_oauth_state')?.value;
 
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const cfg = getGoogleOAuthConfig(url.origin);
 
-  if (!clientId || !clientSecret) {
+  if (!cfg.configured) {
     return NextResponse.redirect(new URL('/login?error=google_not_configured', req.url));
   }
   if (!code || !state || !expectedState || state !== expectedState) {
@@ -24,17 +23,14 @@ export async function GET(req: Request) {
   }
 
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || APP_URL || url.origin;
-    const redirectUri = `${baseUrl.replace(/\/$/, '')}/api/auth/google/callback`;
-
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri,
+        client_id: cfg.clientId,
+        client_secret: cfg.clientSecret,
+        redirect_uri: cfg.redirectUri,
         grant_type: 'authorization_code',
       }),
     });

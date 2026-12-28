@@ -5,7 +5,7 @@ This guide explains how to build, package, preview, and upload website templates
 
 Devzard supports **two kinds of templates**:
 
-1. **Preset Theme Templates (`preset`)** — JSON manifests that configure colors, fonts, gradients, and metadata on top of one of Devzard's built-in e-commerce engines (`bewelz`, `minimal`, `techgrid`), complete with the full shopping cart, product detail modal, checkout, likes, and live merchant editor.
+1. **Preset Theme Templates (`preset`)** — JSON manifests that configure colors, fonts, gradients, and metadata on top of one of Devzard's built-in e-commerce engines (`dijla` or `minimal`), complete with the full shopping cart, product detail modal, checkout, likes, and live merchant editor.
 2. **Custom HTML / CSS Templates (`custom_html`)** — Standalone responsive HTML/CSS/JS templates rendered safely inside a sandboxed iframe (`sandbox="allow-scripts allow-popups"`). Devzard automatically replaces store, product, and ad placeholders at render time.
 
 ---
@@ -16,7 +16,7 @@ Devzard supports **two kinds of templates**:
 | --- | --- | --- |
 | Built-in cart & COD checkout | Yes (automatic) | Custom UI or link to contact/store actions |
 | Merchant live color/logo/hero editing | Yes | Yes (via `{{placeholders}}`) |
-| Custom layout & animations | Inherits `bewelz` / `minimal` / `techgrid` | 100% custom HTML/CSS |
+| Custom layout & animations | Inherits `dijla` / `minimal` | 100% custom HTML/CSS |
 | Devzard platform ads support | Automatic | Via `{{#ads}}...{{/ads}}` loop |
 | Upload format | `.json` manifest or Admin form | `.html` file, `.json` manifest, or Admin form |
 | Max HTML size | N/A | 200 KB (`200,000` chars) |

@@ -14,7 +14,7 @@ export interface TemplateRecord {
   description: string;
   features: string[];
   kind: TemplateKind;
-  baseTemplate: 'bewelz' | 'minimal' | 'techgrid';
+  baseTemplate: 'dijla' | 'minimal';
   defaultThemeMode: ThemeMode;
   defaultThemeColor: string;
   defaultAccentColor: string;
@@ -184,6 +184,38 @@ export interface Relation {
   createdAt: string;
 }
 
+export interface PlatformSettings {
+  // General & Domain
+  siteName: string;
+  rootDomain: string;
+  publicAppUrl: string;
+  defaultCurrency: string;
+  supportEmail: string;
+  // Platform Controls
+  registrationEnabled: boolean;
+  allowMerchants: boolean;
+  defaultAdsOnNewStores: boolean;
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
+  // Global Announcement Banner
+  globalBannerEnabled: boolean;
+  globalBannerText: string;
+  // Google OAuth 2.0
+  googleOAuthEnabled: boolean;
+  googleClientId: string;
+  googleClientSecret: string;
+  // Optional SMTP Email Setup
+  smtpEnabled: boolean;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+  smtpPassword: string;
+  smtpFromEmail: string;
+  smtpFromName: string;
+  updatedAt?: string;
+}
+
 export interface DatabaseSchema {
   version: number;
   users: User[];
@@ -195,4 +227,5 @@ export interface DatabaseSchema {
   likes: Relation[];
   ads: Ad[];
   templates: TemplateRecord[];
+  settings?: PlatformSettings;
 }

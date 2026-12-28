@@ -38,7 +38,7 @@ const SAMPLE_JSON_MANIFEST = JSON.stringify(
       'Sandboxed iframe security',
     ],
     kind: 'preset',
-    baseTemplate: 'bewelz',
+    baseTemplate: 'dijla',
     defaultThemeMode: 'dark',
     defaultThemeColor: '#09090b',
     defaultAccentColor: '#0ea5e9',
@@ -215,8 +215,7 @@ export default function TemplateMakerPage() {
             <h2 className="text-xl font-extrabold text-dz-text">1. Preset Theme Templates</h2>
             <p className="text-sm text-dz-muted">
               A lightweight <code className="rounded bg-dz-elevated px-1.5 py-0.5 text-xs">.json</code> manifest built on
-              top of Devzard&apos;s built-in engines (<strong>Bewelz</strong>, <strong>Minimal</strong>, or{' '}
-              <strong>TechGrid</strong>). Automatically inherits the full shopping cart, product modal, likes, checkout,
+              top of Devzard&apos;s built-in engines (<strong>Dijla Fresh Market</strong> or <strong>Minimal Luxe</strong>). Automatically inherits the full shopping cart, product modal, likes, checkout,
               and merchant editor.
             </p>
             <ul className="space-y-1.5 text-xs text-dz-muted">

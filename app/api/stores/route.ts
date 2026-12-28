@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { getCurrentUser, requireAuth } from '@/lib/auth';
 import { mutateDb, readDb } from '@/lib/db';
+import { getEffectiveSettings } from '@/lib/settings';
 import { RESERVED_SUBDOMAINS } from '@/lib/constants';
 import { getTemplateById } from '@/lib/templates';
 import { isSafeHexColor, sanitizeSubdomain, sanitizeUrl, validateSubdomain } from '@/lib/security';
@@ -121,10 +122,11 @@ export async function POST(req: Request) {
   }
 
   try {
+    const settings = getEffectiveSettings();
     const body = await req.json();
     const storeName = String(body.storeName || '').trim().slice(0, 60);
     const subdomain = sanitizeSubdomain(String(body.subdomain || storeName));
-    const templateDef = getTemplateById(String(body.template || 'bewelz'), db.templates);
+    const templateDef = getTemplateById(String(body.template || 'dijla'), db.templates);
     const category = String(body.category || 'Fashion').trim().slice(0, 40);
 
     if (storeName.length < 2) {
@@ -166,13 +168,13 @@ export async function POST(req: Request) {
       showAnnouncement: true,
       contactEmail: user.email,
       contactPhone: '',
-      currency: 'Rs.',
+      currency: settings.defaultCurrency || 'Rs.',
       category,
       isLive: body.isLive !== false,
       isSuspended: false,
       isFeatured: false,
       isVerified: false,
-      showAds: true,
+      showAds: settings.defaultAdsOnNewStores,
       views: 1,
       likesCount: 0,
       bookmarksCount: 0,
@@ -217,7 +219,7 @@ export async function POST(req: Request) {
         price: 1299,
         oldPrice: 0,
         imageUrl: 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=700&q=80',
-        description: 'A starter product you can customize or replace anytime from your Bewelz editor.',
+        description: 'A starter product you can customize or replace anytime from your Merchant Admin Editor.',
         category: 'Essentials',
         stock: 30,
         badge: '',

@@ -4,10 +4,24 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import type { SafeUser } from '@/lib/types';
 import { useTheme } from './ThemeProvider';
 
+interface PublicPlatformConfig {
+  siteName: string;
+  rootDomain: string;
+  defaultCurrency: string;
+  registrationEnabled: boolean;
+  allowMerchants: boolean;
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
+  globalBannerEnabled: boolean;
+  globalBannerText: string;
+  googleEnabled: boolean;
+}
+
 interface AuthContextValue {
   user: SafeUser | null;
   loading: boolean;
   googleEnabled: boolean;
+  platformConfig: PublicPlatformConfig | null;
   bookmarkedStoreIds: string[];
   likedStoreIds: string[];
   myStoreId: string | null;
@@ -21,6 +35,7 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: true,
   googleEnabled: false,
+  platformConfig: null,
   bookmarkedStoreIds: [],
   likedStoreIds: [],
   myStoreId: null,
@@ -35,6 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SafeUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [platformConfig, setPlatformConfig] = useState<PublicPlatformConfig | null>(null);
   const [bookmarkedStoreIds, setBookmarkedStoreIds] = useState<string[]>([]);
   const [likedStoreIds, setLikedStoreIds] = useState<string[]>([]);
   const [myStoreId, setMyStoreId] = useState<string | null>(null);
@@ -50,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           applyThemeSilently(data.user.preferredTheme);
         }
         setGoogleEnabled(Boolean(data.googleEnabled));
+        setPlatformConfig(data.platformConfig || null);
         setBookmarkedStoreIds(data.bookmarkedStoreIds || []);
         setLikedStoreIds(data.likedStoreIds || []);
         setMyStoreId(data.myStoreId || null);
@@ -81,6 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         googleEnabled,
+        platformConfig,
         bookmarkedStoreIds,
         likedStoreIds,
         myStoreId,

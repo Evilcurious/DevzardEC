@@ -16,7 +16,7 @@ interface StoreSetupWizardProps {
 export function StoreSetupWizard({ initialTemplate, onCreated }: StoreSetupWizardProps) {
   const { toast } = useToast();
   const [availableTemplates, setAvailableTemplates] = useState<TemplateRecord[]>(DEFAULT_TEMPLATES);
-  const [template, setTemplate] = useState<TemplateId>(initialTemplate || 'bewelz');
+  const [template, setTemplate] = useState<TemplateId>(initialTemplate || 'dijla');
 
   useEffect(() => {
     fetch('/api/templates', { cache: 'no-store' })
@@ -92,7 +92,7 @@ export function StoreSetupWizard({ initialTemplate, onCreated }: StoreSetupWizar
         setError(data.error || 'Could not create store.');
         return;
       }
-      toast('Your store is live! Opening the Bewelz Admin Editor...', 'success');
+      toast('Your store is live! Opening the Merchant Admin Editor...', 'success');
       onCreated(data.store, data.products || []);
     } catch {
       setError('Network error while creating store.');

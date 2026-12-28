@@ -321,7 +321,7 @@ function MerchantDashboardInner() {
             Upgrade your account to a <strong className="text-dz-text">Free Merchant</strong> in Account Settings to
             unlock 1 free store slot, 1 free{' '}
             <code className="rounded bg-dz-elevated px-1 py-0.5 text-xs text-dz-text">*.{ROOT_DOMAIN}</code> domain,
-            and the Bewelz Admin Editor.
+            and the live Merchant Admin Editor.
           </p>
           <Link href="/account" className="btn-primary mt-6">
             <Sparkles className="h-4 w-4" /> Go to Account &amp; Become a Merchant

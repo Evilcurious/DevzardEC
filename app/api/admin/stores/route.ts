@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     const subdomain = sanitizeSubdomain(String(body.subdomain || storeName));
     const db = readDb();
     const category = String(body.category || 'Fashion').trim().slice(0, 40);
-    const templateDef = getTemplateById(String(body.template || 'bewelz'), db.templates);
+    const templateDef = getTemplateById(String(body.template || 'dijla'), db.templates);
 
     if (storeName.length < 2) {
       return NextResponse.json({ error: 'Store name is required.' }, { status: 400 });

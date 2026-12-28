@@ -33,12 +33,13 @@ import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
 import { ImageUploadInput } from '@/components/ImageUploadInput';
 import { AdBanner } from '@/components/AdBanner';
+import { PlatformSetupTab } from '@/components/admin/PlatformSetupTab';
 import { ROOT_DOMAIN, STORE_CATEGORIES, formatStoreUrl } from '@/lib/constants';
 import { STARTER_CUSTOM_HTML, TEMPLATES as DEFAULT_TEMPLATES } from '@/lib/templates';
 import { sanitizeSubdomain } from '@/lib/security';
 import type { Ad, AdPlacement, SafeUser, Store, TemplateKind, TemplateRecord } from '@/lib/types';
 
-type AdminTab = 'overview' | 'stores' | 'templates' | 'ads' | 'users';
+type AdminTab = 'overview' | 'stores' | 'templates' | 'ads' | 'users' | 'settings';
 
 interface AdminStoreRow extends Store {
   ownerUsername: string;
@@ -91,7 +92,7 @@ const EMPTY_TEMPLATE = {
   description: '',
   featuresText: 'Responsive layout\nCustom store branding\nProduct showcase',
   kind: 'preset' as TemplateKind,
-  baseTemplate: 'bewelz' as 'bewelz' | 'minimal' | 'techgrid',
+  baseTemplate: 'dijla' as 'dijla' | 'minimal',
   defaultThemeMode: 'light' as 'light' | 'dark',
   defaultThemeColor: '#18181b',
   defaultAccentColor: '#0ea5e9',
@@ -107,7 +108,7 @@ const EMPTY_TEMPLATE = {
 
 export default function AdminPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshAuth } = useAuth();
   const { toast } = useToast();
   const fileImportRef = useRef<HTMLInputElement | null>(null);
 
@@ -126,8 +127,8 @@ export default function AdminPage() {
     storeName: '',
     subdomain: '',
     category: 'Fashion',
-    template: 'bewelz',
-    themeColor: '#18181b',
+    template: 'dijla',
+    themeColor: '#163d2b',
     ownerId: '',
     isFeatured: false,
     isVerified: false,
@@ -221,8 +222,8 @@ export default function AdminPage() {
         storeName: '',
         subdomain: '',
         category: 'Fashion',
-        template: 'bewelz',
-        themeColor: '#18181b',
+        template: 'dijla',
+        themeColor: '#163d2b',
         ownerId: '',
         isFeatured: false,
         isVerified: false,
@@ -252,7 +253,7 @@ export default function AdminPage() {
       description: t.description,
       featuresText: (t.features || []).join('\n'),
       kind: t.kind,
-      baseTemplate: t.baseTemplate || 'bewelz',
+      baseTemplate: t.baseTemplate || 'dijla',
       defaultThemeMode: t.defaultThemeMode || 'light',
       defaultThemeColor: t.defaultThemeColor || '#18181b',
       defaultAccentColor: t.defaultAccentColor || '#0ea5e9',
@@ -283,8 +284,7 @@ export default function AdminPage() {
           description: json.description || prev.description,
           featuresText: Array.isArray(json.features) ? json.features.join('\n') : prev.featuresText,
           kind: json.kind === 'custom_html' || json.htmlContent ? 'custom_html' : 'preset',
-          baseTemplate:
-            json.baseTemplate === 'minimal' || json.baseTemplate === 'techgrid' ? json.baseTemplate : 'bewelz',
+          baseTemplate: json.baseTemplate === 'minimal' ? 'minimal' : 'dijla',
           defaultThemeMode: json.defaultThemeMode === 'dark' ? 'dark' : 'light',
           defaultThemeColor: json.defaultThemeColor || prev.defaultThemeColor,
           defaultAccentColor: json.defaultAccentColor || prev.defaultAccentColor,
@@ -363,7 +363,7 @@ export default function AdminPage() {
   };
 
   const handleDeleteTemplate = async (t: AdminTemplateRow) => {
-    if (!confirm(`Remove template "${t.name}"? Any stores using it will switch safely to Bewelz.`)) return;
+    if (!confirm(`Remove template "${t.name}"? Any stores using it will switch safely to Dijla Fresh Market.`)) return;
     const res = await fetch(`/api/admin/templates/${t.id}`, { method: 'DELETE' });
     const data = await res.json();
     if (!res.ok) {
@@ -558,6 +558,7 @@ export default function AdminPage() {
               { id: 'templates', label: `Templates (${templates.length})`, icon: LayoutGrid },
               { id: 'ads', label: `Ads Manager (${ads.length})`, icon: Megaphone },
               { id: 'users', label: `Users (${users.length})`, icon: Users },
+              { id: 'settings', label: 'Platform Setup', icon: Settings },
             ] as { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[]
           ).map((t) => (
             <button
@@ -829,9 +830,9 @@ export default function AdminPage() {
                           </button>
                           <button
                             onClick={() => handleDeleteTemplate(t)}
-                            disabled={t.id === 'bewelz'}
+                            disabled={t.id === 'dijla'}
                             className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-500 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40"
-                            title={t.id === 'bewelz' ? 'Core Bewelz template can only be hidden' : 'Delete template'}
+                            title={t.id === 'dijla' ? 'Core Dijla Fresh Market template can only be hidden' : 'Delete template'}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1000,6 +1001,8 @@ export default function AdminPage() {
                 </div>
               </div>
             )}
+            {/* PLATFORM SETUP */}
+            {tab === 'settings' && <PlatformSetupTab onSaved={refreshAuth} />}
           </>
         )}
       </main>
@@ -1261,13 +1264,12 @@ export default function AdminPage() {
                   <select
                     value={tplForm.baseTemplate}
                     onChange={(e) =>
-                      setTplForm({ ...tplForm, baseTemplate: e.target.value as 'bewelz' | 'minimal' | 'techgrid' })
+                      setTplForm({ ...tplForm, baseTemplate: e.target.value as 'dijla' | 'minimal' })
                     }
                     className="input-field"
                   >
-                    <option value="bewelz">Bewelz</option>
-                    <option value="minimal">Minimal</option>
-                    <option value="techgrid">TechGrid</option>
+                    <option value="dijla">Dijla Fresh Market</option>
+                    <option value="minimal">Minimal Luxe</option>
                   </select>
                 </div>
                 <div>

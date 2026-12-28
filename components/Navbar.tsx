@@ -20,7 +20,7 @@ import { DevzardLogo } from './DevzardLogo';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
 export function Navbar() {
-  const { user, logout, myStoreId } = useAuth();
+  const { user, logout, myStoreId, platformConfig } = useAuth();
   const { toast } = useToast();
   const pathname = usePathname();
   const router = useRouter();
@@ -53,6 +53,16 @@ export function Navbar() {
 
   return (
     <header className="dz-nav sticky top-0 z-50 backdrop-blur-lg">
+      {platformConfig?.globalBannerEnabled && platformConfig.globalBannerText && (
+        <div className="bg-sky-500 px-4 py-1.5 text-center text-xs font-bold text-black">
+          {platformConfig.globalBannerText}
+        </div>
+      )}
+      {platformConfig?.maintenanceMode && user?.role === 'admin' && (
+        <div className="bg-amber-400 px-4 py-1 text-center text-[11px] font-bold text-black">
+          Maintenance Mode is currently ON (visible only to Devzard Admins)
+        </div>
+      )}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         {/* Brand with real Devzard logo */}
         <Link href="/" className="flex items-center gap-2.5">

@@ -11,7 +11,7 @@ export function GoogleAuthButton({ label = 'Continue with Google' }: { label?: s
   const handleClick = () => {
     if (!googleEnabled) {
       toast(
-        'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env (see README.md).',
+        'Google Sign-In is not configured yet. A Devzard admin can enable it in Admin Panel → Platform Setup.',
         'info'
       );
       return;

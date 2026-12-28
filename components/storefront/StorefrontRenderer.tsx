@@ -19,6 +19,12 @@ import {
   Mail,
   Phone,
   ShoppingCart,
+  Leaf,
+  Sprout,
+  Truck,
+  PackageCheck,
+  ShieldCheck,
+  ArrowUpRight,
 } from 'lucide-react';
 import type { Ad, Product, Store, TemplateRecord } from '@/lib/types';
 import { formatPrice, formatStoreUrl } from '@/lib/constants';
@@ -214,10 +220,23 @@ export function StorefrontRenderer({
     }
   };
 
-  const surface = isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
-  const cardBg = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200/80';
-  const navBg = isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200/80';
-  const mutedText = isDark ? 'text-slate-400' : 'text-slate-500';
+  const isDijla = effectiveLayout !== 'minimal';
+  const surface = isDark
+    ? 'bg-slate-950 text-slate-100'
+    : isDijla
+      ? 'bg-[#f7f5ec] text-[#252b25]'
+      : 'bg-slate-50 text-slate-900';
+  const cardBg = isDark
+    ? 'bg-slate-900 border-slate-800'
+    : isDijla
+      ? 'bg-white/90 border-[#e8e9e1] backdrop-blur-sm'
+      : 'bg-white border-slate-200/80';
+  const navBg = isDark
+    ? 'bg-slate-950/90 border-slate-800'
+    : isDijla
+      ? 'bg-[#f7f5ec]/88 border-[#e8e9e1]'
+      : 'bg-white/90 border-slate-200/80';
+  const mutedText = isDark ? 'text-slate-400' : isDijla ? 'text-[#6b7066]' : 'text-slate-500';
 
   if (customHtmlDoc) {
     return (
@@ -365,56 +384,170 @@ export function StorefrontRenderer({
           </div>
         </section>
       ) : (
-        <section className="relative overflow-hidden">
-          <div className="relative h-[340px] sm:h-[420px]">
-            <SafeImage
-              src={store.heroImage}
-              alt={store.storeName}
-              fallbackLabel={store.storeName}
-              fallbackColor={primary}
-              className="h-full w-full object-cover"
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  effectiveLayout === 'techgrid'
-                    ? `linear-gradient(120deg, rgba(2,6,23,0.92) 0%, rgba(2,6,23,0.65) 55%, ${primary}55 100%)`
-                    : `linear-gradient(100deg, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.55) 60%, ${primary}44 100%)`,
-              }}
-            />
-            <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-center px-4 sm:px-6">
-              <div className="max-w-2xl space-y-4">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-950 shadow"
-                  style={{ backgroundColor: accent }}
+        <>
+          {/* Dijla Fresh Market Hero (ported from store branch) */}
+          <section
+            className="relative overflow-hidden border-b border-black/5"
+            style={
+              isDark
+                ? {
+                    background: `radial-gradient(900px 520px at 12% -8%, ${accent}22, transparent 62%), radial-gradient(800px 480px at 90% 10%, ${primary}44, transparent 60%), #0a0f0c`,
+                  }
+                : {
+                    background: `radial-gradient(1000px 560px at 12% -8%, ${accent}26, transparent 62%), radial-gradient(900px 500px at 92% 4%, #6f9b5524, transparent 58%), #f7f5ec`,
+                  }
+            }
+          >
+            <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:py-14">
+              <div className="space-y-5 lg:col-span-6">
+                <div
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-widest"
+                  style={{
+                    borderColor: isDark ? `${accent}55` : `${primary}25`,
+                    backgroundColor: isDark ? `${accent}18` : 'rgba(255,255,255,0.68)',
+                    color: isDark ? accent : primary,
+                  }}
                 >
-                  <Sparkles className="h-3 w-3" />
-                  {effectiveLayout === 'techgrid' ? 'TECH DROP' : 'BEWELZ EDITION'} · {store.category}
-                </span>
-                <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
-                  {store.heroTitle || store.storeName}
+                  <Sprout className="h-3.5 w-3.5" />
+                  <span>NATURE&apos;S FINEST, DELIVERED</span>
+                </div>
+                <h1
+                  className="font-editorial text-4xl font-medium leading-[1.08] tracking-tight sm:text-6xl"
+                  style={{ color: isDark ? '#f7f5ec' : primary }}
+                >
+                  {store.heroTitle || 'Freshness You Can Taste.'}
                 </h1>
-                <p className="max-w-xl text-sm text-slate-200 sm:text-base">
-                  {store.heroSubtitle || store.tagline}
+                <p className={`max-w-lg text-sm leading-relaxed sm:text-base ${mutedText}`}>
+                  {store.heroSubtitle ||
+                    store.tagline ||
+                    "Discover nature's finest selections, carefully curated and delivered fresh to your doorstep."}
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <a
                     href="#products"
-                    className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-90"
+                    className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-90"
                     style={{ backgroundColor: primary }}
                   >
                     {store.heroCtaText || 'Shop Now'}
                     <ArrowRight className="h-4 w-4" />
                   </a>
-                  <span className="rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-xs font-medium text-white backdrop-blur">
-                    {products.length} Products Available
+                  <a
+                    href="#products"
+                    className="inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold transition hover:opacity-80"
+                    style={{
+                      borderColor: isDark ? 'rgba(255,255,255,0.22)' : `${primary}35`,
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.65)',
+                      color: isDark ? '#f7f5ec' : primary,
+                    }}
+                  >
+                    <Leaf className="h-4 w-4" />
+                    Explore Fresh Picks
+                  </a>
+                </div>
+                <div className={`flex flex-wrap items-center gap-4 pt-2 text-xs font-medium ${mutedText}`}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Sprout className="h-4 w-4" style={{ color: '#6f9b55' }} /> Freshly selected
+                  </span>
+                  <span className="h-1 w-1 rounded-full bg-current opacity-40" />
+                  <span className="inline-flex items-center gap-1.5">
+                    <Truck className="h-4 w-4" style={{ color: '#6f9b55' }} /> Doorstep delivery
                   </span>
                 </div>
               </div>
+
+              <div className="relative lg:col-span-6">
+                <div className="overflow-hidden rounded-[28px] border border-black/10 shadow-2xl">
+                  <SafeImage
+                    src={store.heroImage || '/templates/dijla/hero.webp'}
+                    alt={store.storeName}
+                    fallbackLabel={store.storeName}
+                    fallbackColor={primary}
+                    className="h-72 w-full object-cover sm:h-[410px]"
+                  />
+                </div>
+                <img
+                  src="/templates/dijla/brand-seal.webp"
+                  alt="Fresh quality seal"
+                  className="pointer-events-none absolute -bottom-4 -left-4 hidden h-24 w-24 rounded-full bg-white/95 p-1.5 shadow-xl sm:block"
+                />
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+
+          {/* Category Showcase Cards (Dijla Collection 01 & 02) */}
+          {!previewMode && (
+            <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: '#6f9b55' }}>
+                    The fresh collections
+                  </p>
+                  <h2
+                    className="font-editorial mt-1 text-3xl font-medium tracking-tight"
+                    style={{ color: isDark ? '#f7f5ec' : primary }}
+                  >
+                    Shop by Category
+                  </h2>
+                </div>
+                <a href="#products" className="inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: isDark ? accent : primary }}>
+                  View all products <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+              <div className="grid gap-5 md:grid-cols-2">
+                {[
+                  {
+                    idx: 'COLLECTION 01',
+                    title: categories[1] || 'Fresh Fruits',
+                    desc: 'Handpicked seasonal favourites bursting with natural flavour.',
+                    img: '/templates/dijla/category-fruit.webp',
+                    bg: isDark ? '#1a221d' : '#f1ede0',
+                  },
+                  {
+                    idx: 'COLLECTION 02',
+                    title: categories[2] || 'Garden Vegetables',
+                    desc: 'Crisp everyday greens and staples packed with care.',
+                    img: '/templates/dijla/category-vegetables.webp',
+                    bg: isDark ? '#16201a' : '#e6ede3',
+                  },
+                ].map((c) => (
+                  <button
+                    key={c.idx}
+                    type="button"
+                    onClick={() => {
+                      if (categories.includes(c.title)) setSelectedCategory(c.title);
+                      document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="group grid grid-cols-12 items-center gap-4 overflow-hidden rounded-3xl border border-black/5 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg sm:p-5"
+                    style={{ backgroundColor: c.bg }}
+                  >
+                    <div className="col-span-5 overflow-hidden rounded-2xl">
+                      <img
+                        src={c.img}
+                        alt={c.title}
+                        className="h-32 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-40"
+                      />
+                    </div>
+                    <div className="col-span-7 space-y-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: '#6f9b55' }}>
+                        {c.idx}
+                      </span>
+                      <h3 className="font-editorial text-2xl font-medium" style={{ color: isDark ? '#f7f5ec' : primary }}>
+                        {c.title}
+                      </h3>
+                      <p className={`text-xs leading-relaxed ${mutedText}`}>{c.desc}</p>
+                      <span
+                        className="inline-flex items-center gap-1 pt-1 text-xs font-bold"
+                        style={{ color: isDark ? accent : primary }}
+                      >
+                        Explore Now <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       )}
 
       {/* Main Content */}
@@ -573,6 +706,71 @@ export function StorefrontRenderer({
               );
             })}
           </div>
+        )}
+
+        {/* Dijla Brand Promise & Promo Banner */}
+        {isDijla && !previewMode && (
+          <>
+            <section className="pt-4">
+              <div className="mb-6 text-center">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: '#6f9b55' }}>
+                  The {store.storeName} difference
+                </p>
+                <h2
+                  className="font-editorial mt-1 text-3xl font-medium tracking-tight"
+                  style={{ color: isDark ? '#f7f5ec' : primary }}
+                >
+                  Freshness, with care.
+                </h2>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  { icon: Sprout, title: 'Fresh selection', body: 'Handpicked items chosen with flavour and freshness in mind.' },
+                  { icon: ShieldCheck, title: 'Quality you can trust', body: 'Clear product details and straightforward pricing.' },
+                  { icon: PackageCheck, title: 'Carefully packed', body: 'Thoughtful packing for every order delivered to you.' },
+                  { icon: Truck, title: 'Doorstep delivery', body: 'Your favourites, delivered straight to your home.' },
+                ].map((item) => (
+                  <article key={item.title} className={`rounded-2xl border p-5 ${cardBg}`}>
+                    <item.icon className="h-7 w-7" style={{ color: isDark ? accent : primary }} strokeWidth={1.4} />
+                    <h3 className="font-editorial mt-3 text-xl font-medium" style={{ color: isDark ? '#f7f5ec' : primary }}>
+                      {item.title}
+                    </h3>
+                    <p className={`mt-1 text-xs leading-relaxed ${mutedText}`}>{item.body}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section
+              className="grid items-center gap-6 overflow-hidden rounded-[28px] p-6 text-white shadow-xl md:grid-cols-12 md:p-10"
+              style={{ background: `linear-gradient(135deg, ${primary} 0%, #0f291d 100%)` }}
+            >
+              <div className="space-y-3 md:col-span-7">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: accent }}>
+                  Everyday goodness
+                </p>
+                <h2 className="font-editorial text-3xl font-medium leading-tight sm:text-4xl">
+                  Good Food. Better Living.
+                </h2>
+                <p className="max-w-lg text-sm text-white/80">
+                  Bring home the goodness of carefully selected favourites from {store.storeName}.
+                </p>
+                <a
+                  href="#products"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f7f5ec] px-5 py-2.5 text-xs font-bold text-[#163d2b] shadow transition hover:opacity-90"
+                >
+                  Shop Fresh <ArrowUpRight className="h-4 w-4" />
+                </a>
+              </div>
+              <div className="overflow-hidden rounded-2xl md:col-span-5">
+                <img
+                  src="/templates/dijla/vegetables.webp"
+                  alt="Fresh seasonal showcase"
+                  className="h-52 w-full object-cover md:h-64"
+                />
+              </div>
+            </section>
+          </>
         )}
 
         {/* Store About */}

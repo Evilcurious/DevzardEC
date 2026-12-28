@@ -415,7 +415,7 @@ export default function AccountPage() {
                       <code className="rounded bg-dz-elevated px-1.5 py-0.5 text-xs text-dz-text">
                         *.{ROOT_DOMAIN}
                       </code>
-                      ) with the Bewelz E-commerce template and private Admin Editor.
+                      ) with the Dijla Fresh Market template and private Admin Editor.
                     </p>
                     {myStoreSubdomain && (
                       <p className="inline-flex items-center gap-1.5 rounded-lg border border-dz-border bg-dz-elevated px-3 py-1.5 text-xs font-semibold text-sky-500">
@@ -456,7 +456,7 @@ export default function AccountPage() {
                   {[
                     { title: '1 Free Store Slot', desc: 'Launch your full online e-commerce shop at Rs. 0.' },
                     { title: `Free .${ROOT_DOMAIN}`, desc: `Choose a custom link like mystore.${ROOT_DOMAIN}.` },
-                    { title: 'Bewelz Template + Editor', desc: 'Private dashboard to edit theme, name & products.' },
+                    { title: 'Store Templates + Editor', desc: 'Private dashboard to edit theme, name & products.' },
                   ].map((perk) => (
                     <div key={perk.title} className="rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur">
                       <p className="text-sm font-bold text-white">{perk.title}</p>

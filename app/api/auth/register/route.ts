@@ -3,9 +3,17 @@ import crypto from 'crypto';
 import { mutateDb, readDb, toSafeUser } from '@/lib/db';
 import { attachSessionCookie, createSession } from '@/lib/auth';
 import { hashPassword, isValidEmail } from '@/lib/security';
+import { getEffectiveSettings } from '@/lib/settings';
 
 export async function POST(req: Request) {
   try {
+    const settings = getEffectiveSettings();
+    if (!settings.registrationEnabled) {
+      return NextResponse.json(
+        { error: 'New account registrations are currently paused by the platform administrator.' },
+        { status: 403 }
+      );
+    }
     const body = await req.json();
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
