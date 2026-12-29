@@ -8,9 +8,9 @@ export async function GET(req: Request, { params }: { params: { subdomain: strin
   const url = new URL(req.url);
   const trackView = url.searchParams.get('track') !== '0';
   const cleanSub = (params.subdomain || '').toLowerCase().trim();
-  const currentUser = getCurrentUser();
+  const currentUser = await getCurrentUser();
 
-  const db = readDb();
+  const db = await readDb();
   const store = db.stores.find((s) => s.subdomain.toLowerCase() === cleanSub);
 
   if (!store) {
@@ -42,7 +42,7 @@ export async function GET(req: Request, { params }: { params: { subdomain: strin
     });
   }
 
-  const freshDb = readDb();
+  const freshDb = await readDb();
   const freshStore = freshDb.stores.find((s) => s.id === store.id) || store;
   const products = freshDb.products.filter((p) => p.storeId === freshStore.id);
   const ads = freshStore.showAds

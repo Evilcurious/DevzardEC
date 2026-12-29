@@ -6,10 +6,10 @@ import { isValidEmail } from '@/lib/security';
 import type { Order, OrderItem } from '@/lib/types';
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const store = db.stores.find((s) => s.id === params.id);
   if (!store) return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
   if (store.ownerId !== user.id && user.role !== 'admin') {
@@ -24,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
-    const db = readDb();
+    const db = await readDb();
     const store = db.stores.find((s) => s.id === params.id);
     if (!store || !store.isLive || store.isSuspended) {
       return NextResponse.json({ error: 'Store is currently unavailable for orders.' }, { status: 404 });

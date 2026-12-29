@@ -5,7 +5,7 @@ import { signOutSupabase } from '@/lib/supabase';
 export const dynamic = 'force-dynamic';
 
 export async function POST() {
-  const current = getCurrentSession();
+  const current = await getCurrentSession();
   const token = getSessionTokenFromCookies();
 
   if (current?.session.supabaseAccessToken) {

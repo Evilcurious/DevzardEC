@@ -17,9 +17,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Please enter both email and password.' }, { status: 400 });
     }
 
-    const db = readDb();
+    const db = await readDb();
     const localUser = db.users.find((u) => u.email.toLowerCase() === email);
-    const supabase = getSupabaseConfig();
+    const supabase = await getSupabaseConfig();
 
     // Brute-force protection: lock out repeated failed attempts per email.
     const rlKey = `login:${email}`;

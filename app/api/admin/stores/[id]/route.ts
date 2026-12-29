@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/auth';
 import { mutateDb } from '@/lib/db';
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
   try {
@@ -31,7 +31,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
   await mutateDb((d) => {

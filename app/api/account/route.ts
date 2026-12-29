@@ -4,12 +4,12 @@ import { mutateDb, readDb, toSafeUser } from '@/lib/db';
 import { isValidEmail, sanitizeUrl } from '@/lib/security';
 
 export async function PATCH(req: Request) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
   try {
     const body = await req.json();
-    const db = readDb();
+    const db = await readDb();
 
     // Email is intentionally NOT editable here. Changing the account email must
     // go through the verified OTP flow (send-otp + verify-otp) so the new

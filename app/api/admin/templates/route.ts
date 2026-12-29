@@ -11,10 +11,10 @@ const VALID_KINDS = new Set<TemplateKind>(['builtin', 'preset', 'custom_html']);
 const VALID_BASES = new Set(['dijla', 'minimal']);
 
 export async function GET() {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const usageCounts = new Map<string, number>();
   for (const s of db.stores) {
     usageCounts.set(s.template, (usageCounts.get(s.template) || 0) + 1);
@@ -29,7 +29,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
   try {
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Template name is required (at least 2 characters).' }, { status: 400 });
     }
 
-    const db = readDb();
+    const db = await readDb();
     let id = sanitizeSubdomain(String(body.id || name)).slice(0, 32);
     if (id.length < 2) id = `tpl-${crypto.randomBytes(3).toString('hex')}`;
     if (db.templates.some((t) => t.id === id)) {

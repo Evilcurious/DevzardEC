@@ -6,16 +6,16 @@ import { sanitizeUrl } from '@/lib/security';
 import type { Product } from '@/lib/types';
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const db = readDb();
+  const db = await readDb();
   const products = db.products.filter((p) => p.storeId === params.id);
   return NextResponse.json({ products });
 }
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const store = db.stores.find((s) => s.id === params.id);
   if (!store) {
     return NextResponse.json({ error: 'Store not found.' }, { status: 404 });

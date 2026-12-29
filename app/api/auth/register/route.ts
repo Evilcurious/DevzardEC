@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
-    const settings = getEffectiveSettings();
+    const settings = await getEffectiveSettings();
     if (!settings.registrationEnabled) {
       return NextResponse.json(
         { error: 'New account registrations are currently paused by the platform administrator.' },
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Passwords do not match.' }, { status: 400 });
     }
 
-    const supabase = getSupabaseConfig();
+    const supabase = await getSupabaseConfig();
 
     // ── Supabase Auth: email sign-up + OTP verification ──────────────────────
     if (supabase.configured && supabase.signupEnabled) {
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
       }
     }
 
-    const db = readDb();
+    const db = await readDb();
     if (db.users.some((u) => u.email.toLowerCase() === email)) {
       return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
     }

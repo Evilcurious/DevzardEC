@@ -3,7 +3,7 @@ import { requireAuth } from '@/lib/auth';
 import { mutateDb } from '@/lib/db';
 
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
   const result = await mutateDb((d) => {

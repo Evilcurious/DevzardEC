@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { requireAuth } from '@/lib/auth';
-import { UPLOADS_DIR } from '@/lib/db';
+import { UPLOADS_DIR, saveUploadToStorage } from '@/lib/db';
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB
 
@@ -16,7 +16,7 @@ const ALLOWED_TYPES: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
-  const { error } = requireAuth();
+  const { error } = await requireAuth();
   if (error) return error;
 
   try {
@@ -38,16 +38,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Image must be 5MB or smaller.' }, { status: 400 });
     }
 
-    if (!fs.existsSync(UPLOADS_DIR)) {
-      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
     const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
-    const fullPath = path.join(UPLOADS_DIR, filename);
-    fs.writeFileSync(fullPath, buffer);
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const saved = await saveUploadToStorage(filename, buffer, file.type);
 
-    return NextResponse.json({ url: `/api/uploads/${filename}` }, { status: 201 });
+    return NextResponse.json({ url: saved.url }, { status: 201 });
   } catch (err) {
     console.error('Upload error:', err);
     return NextResponse.json({ error: 'Image upload failed.' }, { status: 500 });

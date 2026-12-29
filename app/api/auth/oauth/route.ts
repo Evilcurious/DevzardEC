@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const provider = (url.searchParams.get('provider') || '').toLowerCase();
 
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) {
     return NextResponse.redirect(new URL('/login?error=supabase_not_configured', req.url));
   }
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
     return NextResponse.redirect(new URL('/login?error=github_disabled', req.url));
   }
 
-  const authorizeUrl = supabaseOAuthAuthorizeUrl(provider as 'google' | 'github');
+  const authorizeUrl = await supabaseOAuthAuthorizeUrl(provider as 'google' | 'github');
   if (!authorizeUrl) {
     return NextResponse.redirect(new URL('/login?error=supabase_not_configured', req.url));
   }

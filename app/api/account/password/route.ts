@@ -4,10 +4,10 @@ import { mutateDb } from '@/lib/db';
 import { hashPassword, verifyPassword } from '@/lib/security';
 
 export async function POST(req: Request) {
-  const { error } = requireAuth();
+  const { error } = await requireAuth();
   if (error) return error;
 
-  const rawUser = getCurrentUserRaw();
+  const rawUser = await getCurrentUserRaw();
   if (!rawUser) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }

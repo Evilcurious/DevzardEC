@@ -10,10 +10,10 @@ import type { Product, Store } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const usersMap = new Map(db.users.map((u) => [u.id, u]));
   const productCounts = new Map<string, number>();
   const orderCounts = new Map<string, number>();
@@ -32,14 +32,14 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const { user: adminUser, error } = requireAdmin();
+  const { user: adminUser, error } = await requireAdmin();
   if (error) return error;
 
   try {
     const body = await req.json();
     const storeName = String(body.storeName || '').trim().slice(0, 60);
     const subdomain = sanitizeSubdomain(String(body.subdomain || storeName));
-    const db = readDb();
+    const db = await readDb();
     const category = String(body.category || 'Fashion').trim().slice(0, 40);
     const templateDef = getTemplateById(String(body.template || 'dijla'), db.templates);
 

@@ -5,10 +5,10 @@ import { readDb } from '@/lib/db';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const totalUsers = db.users.length;
   const totalMerchants = db.users.filter((u) => u.isMerchant).length;
   const totalStores = db.stores.length;

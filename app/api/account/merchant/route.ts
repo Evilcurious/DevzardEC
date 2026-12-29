@@ -4,10 +4,10 @@ import { mutateDb, toSafeUser } from '@/lib/db';
 import { getEffectiveSettings } from '@/lib/settings';
 
 export async function POST() {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const settings = getEffectiveSettings();
+  const settings = await getEffectiveSettings();
   if (!settings.allowMerchants && user.role !== 'admin') {
     return NextResponse.json(
       { error: 'Merchant upgrades are currently paused by the platform administrator.' },

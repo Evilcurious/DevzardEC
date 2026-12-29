@@ -5,10 +5,10 @@ import { RESERVED_SUBDOMAINS } from '@/lib/constants';
 import { isSafeHexColor, sanitizeSubdomain, sanitizeUrl, validateSubdomain } from '@/lib/security';
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const store = db.stores.find((s) => s.id === params.id);
   if (!store) {
     return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
@@ -23,10 +23,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const store = db.stores.find((s) => s.id === params.id);
   if (!store) {
     return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
@@ -106,10 +106,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const store = db.stores.find((s) => s.id === params.id);
   if (!store) {
     return NextResponse.json({ error: 'Store not found.' }, { status: 404 });

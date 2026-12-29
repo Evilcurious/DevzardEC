@@ -7,9 +7,9 @@ import { readDb } from '@/lib/db';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const user = getCurrentUser();
-  const platformConfig = getPublicPlatformConfig();
-  const authProviders = getAuthProviderAvailability();
+  const user = await getCurrentUser();
+  const platformConfig = await getPublicPlatformConfig();
+  const authProviders = await getAuthProviderAvailability();
 
   if (!user) {
     return NextResponse.json({
@@ -23,7 +23,7 @@ export async function GET() {
     });
   }
 
-  const db = readDb();
+  const db = await readDb();
   const bookmarkedStoreIds = db.bookmarks.filter((b) => b.userId === user.id).map((b) => b.storeId);
   const likedStoreIds = db.likes.filter((l) => l.userId === user.id).map((l) => l.storeId);
   const myStore = db.stores.find((s) => s.ownerId === user.id) || null;

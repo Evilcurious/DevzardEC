@@ -7,18 +7,18 @@ import { isValidEmail } from '@/lib/security';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
-  return NextResponse.json(getAdminSettingsView());
+  return NextResponse.json(await getAdminSettingsView());
 }
 
 export async function PATCH(req: Request) {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
   try {
     const body = await req.json();
-    const current = getEffectiveSettings();
+    const current = await getEffectiveSettings();
 
     if (body.supportEmail && !isValidEmail(String(body.supportEmail).trim())) {
       return NextResponse.json({ error: 'Support email is invalid.' }, { status: 400 });
@@ -131,7 +131,7 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({
       message: 'Platform settings saved and applied live!',
-      ...getAdminSettingsView(),
+      ...(await getAdminSettingsView()),
     });
   } catch (err) {
     console.error('Admin settings PATCH error:', err);

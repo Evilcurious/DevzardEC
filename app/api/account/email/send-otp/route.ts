@@ -8,7 +8,7 @@ import { checkRateLimit, recordFailure } from '@/lib/ratelimit';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
   try {
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'That is already your current email address.' }, { status: 400 });
     }
 
-    const db = readDb();
+    const db = await readDb();
     if (db.users.some((u) => u.id !== user.id && u.email.toLowerCase() === newEmail)) {
       return NextResponse.json({ error: 'That email address is already used by another account.' }, { status: 409 });
     }
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const supabase = getSupabaseConfig();
+    const supabase = await getSupabaseConfig();
     if (!supabase.configured) {
       return NextResponse.json(
         { error: 'Supabase Auth is not configured, so verified email changes are unavailable.' },
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const current = getCurrentSession();
+    const current = await getCurrentSession();
     if (!current?.session.supabaseAccessToken) {
       return NextResponse.json(
         { error: 'Please log in again to verify your identity before changing your email.' },

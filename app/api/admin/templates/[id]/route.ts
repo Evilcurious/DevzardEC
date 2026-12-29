@@ -6,7 +6,7 @@ import { isSafeHexColor, sanitizeUrl } from '@/lib/security';
 const VALID_BASES = new Set(['dijla', 'minimal']);
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
   try {
@@ -59,7 +59,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
   const result = await mutateDb((d) => {

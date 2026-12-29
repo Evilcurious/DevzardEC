@@ -10,15 +10,15 @@ export const dynamic = 'force-dynamic';
 const VALID_PLACEMENTS = new Set<AdPlacement>(['explore', 'storefront', 'both']);
 
 export async function GET() {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   return NextResponse.json({ ads: db.ads });
 }
 
 export async function POST(req: Request) {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
   try {

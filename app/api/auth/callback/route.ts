@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const code = url.searchParams.get('code');
   const error = url.searchParams.get('error');
   const errorDescription = url.searchParams.get('error_description');
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
 
   const fail = (key: string) => NextResponse.redirect(new URL(`/login?error=${key}`, req.url));
 

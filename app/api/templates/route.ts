@@ -4,7 +4,7 @@ import { readDb } from '@/lib/db';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const db = readDb();
+  const db = await readDb();
   const templates = db.templates
     .filter((t) => !t.isHidden)
     .map(({ htmlContent: _omit, ...rest }) => ({

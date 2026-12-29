@@ -80,11 +80,11 @@ export function getSessionTokenFromCookies(): string | undefined {
   return cookies().get(SESSION_COOKIE_NAME)?.value;
 }
 
-export function getCurrentSession(): { user: User; session: Session } | null {
+export async function getCurrentSession(): Promise<{ user: User; session: Session } | null> {
   const token = getSessionTokenFromCookies();
   if (!token) return null;
 
-  const db = readDb();
+  const db = await readDb();
   const session = db.sessions.find((s) => s.token === token);
   if (!session) return null;
   if (session.expiresAt < new Date().toISOString()) return null;
@@ -94,25 +94,25 @@ export function getCurrentSession(): { user: User; session: Session } | null {
   return { user, session };
 }
 
-export function getCurrentUserRaw(): User | null {
-  return getCurrentSession()?.user || null;
+export async function getCurrentUserRaw(): Promise<User | null> {
+  return (await getCurrentSession())?.user || null;
 }
 
-export function getCurrentUser(): SafeUser | null {
-  const user = getCurrentUserRaw();
+export async function getCurrentUser(): Promise<SafeUser | null> {
+  const user = await getCurrentUserRaw();
   return user ? toSafeUser(user) : null;
 }
 
-export function requireAuth(): { user: SafeUser; error?: undefined } | { user?: undefined; error: NextResponse } {
-  const user = getCurrentUser();
+export async function requireAuth(): Promise<{ user: SafeUser; error?: undefined } | { user?: undefined; error: NextResponse }> {
+  const user = await getCurrentUser();
   if (!user) {
     return { error: NextResponse.json({ error: 'Authentication required. Please log in.' }, { status: 401 }) };
   }
   return { user };
 }
 
-export function requireAdmin(): { user: SafeUser; error?: undefined } | { user?: undefined; error: NextResponse } {
-  const user = getCurrentUser();
+export async function requireAdmin(): Promise<{ user: SafeUser; error?: undefined } | { user?: undefined; error: NextResponse }> {
+  const user = await getCurrentUser();
   if (!user) {
     return { error: NextResponse.json({ error: 'Authentication required.' }, { status: 401 }) };
   }

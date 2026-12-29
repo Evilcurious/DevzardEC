@@ -8,7 +8,7 @@ import { recordFailure } from '@/lib/ratelimit';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
   try {
@@ -23,12 +23,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Please enter the verification code from your email.' }, { status: 400 });
     }
 
-    const db = readDb();
+    const db = await readDb();
     if (db.users.some((u) => u.id !== user.id && u.email.toLowerCase() === newEmail)) {
       return NextResponse.json({ error: 'That email address is already used by another account.' }, { status: 409 });
     }
 
-    const supabase = getSupabaseConfig();
+    const supabase = await getSupabaseConfig();
     if (!supabase.configured) {
       return NextResponse.json(
         { error: 'Supabase Auth is not configured, so verified email changes are unavailable.' },
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const current = getCurrentSession();
+    const current = await getCurrentSession();
     if (current) {
       await mutateDb((d) => {
         const s = d.sessions.find((x) => x.token === current.session.token);

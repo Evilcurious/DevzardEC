@@ -10,7 +10,7 @@ const ALLOWED_TYPES = new Set(['signup', 'email', 'email_change', 'magiclink']);
 
 export async function POST(req: Request) {
   try {
-    const supabase = getSupabaseConfig();
+    const supabase = await getSupabaseConfig();
     if (!supabase.configured) {
       return NextResponse.json(
         { error: 'Email OTP sign-in is not enabled. A Devzard admin can enable it in Admin Panel → Platform Setup.' },

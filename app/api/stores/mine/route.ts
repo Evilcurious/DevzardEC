@@ -5,12 +5,12 @@ import { readDb } from '@/lib/db';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
   const url = new URL(req.url);
   const requestedStoreId = url.searchParams.get('storeId');
-  const db = readDb();
+  const db = await readDb();
 
   let store = requestedStoreId
     ? db.stores.find((s) => s.id === requestedStoreId && (s.ownerId === user.id || user.role === 'admin'))

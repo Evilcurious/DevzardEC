@@ -16,8 +16,10 @@ export function getDefaultSettings(): PlatformSettings {
     maintenanceMessage: 'Devzard is undergoing scheduled maintenance. Please check back shortly.',
     globalBannerEnabled: false,
     globalBannerText: '',
-    // Supabase Auth (Google / GitHub / Email + OTP)
-    supabaseEnabled: false,
+    // Supabase Auth (Google / GitHub / Email + OTP).
+    // Auto-enabled when Supabase env vars are present (e.g. on Vercel); the
+    // admin panel flag can still force it off.
+    supabaseEnabled: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY),
     supabaseUrl: process.env.SUPABASE_URL || '',
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
     supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
@@ -39,12 +41,13 @@ export function getDefaultSettings(): PlatformSettings {
 
 /**
  * Returns effective platform settings merged from DB (set via Admin Panel)
- * with environment variable fallbacks.
+ * with environment variable fallbacks. Async because the DB layer reads from
+ * Supabase Postgres on serverless deployments.
  */
-export function getEffectiveSettings(): PlatformSettings {
+export async function getEffectiveSettings(): Promise<PlatformSettings> {
   const defaults = getDefaultSettings();
   try {
-    const db = readDb();
+    const db = await readDb();
     const s = db.settings;
     if (!s) return defaults;
     return {
@@ -61,8 +64,8 @@ export function getEffectiveSettings(): PlatformSettings {
   }
 }
 
-export function getPublicPlatformConfig() {
-  const s = getEffectiveSettings();
+export async function getPublicPlatformConfig() {
+  const s = await getEffectiveSettings();
   const url = (s.supabaseUrl || process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const anonKey = (s.supabaseAnonKey || process.env.SUPABASE_ANON_KEY || '').trim();
   const configured = Boolean(s.supabaseEnabled && url && anonKey);
@@ -96,9 +99,9 @@ function maskSecret(value: string): string {
   return `••••${value.slice(-4)}`;
 }
 
-export function getAdminSettingsView() {
-  const s = getEffectiveSettings();
-  const db = readDb();
+export async function getAdminSettingsView() {
+  const s = await getEffectiveSettings();
+  const db = await readDb();
   const baseUrl = (s.publicAppUrl || 'http://localhost:3000').replace(/\/+$/, '');
   const supabaseConfigured = Boolean(s.supabaseEnabled && s.supabaseUrl && s.supabaseAnonKey);
 
@@ -133,7 +136,10 @@ export function getAdminSettingsView() {
       totalTemplates: db.templates.length,
       activeTemplates: db.templates.filter((t) => !t.isHidden).length,
       nodeVersion: process.version,
-      storageMode: 'Local JSON DB (./data/devzard.json) + Supabase Auth',
+      storageMode:
+        Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
+          ? 'Supabase Postgres (JSON state + uploads) + Supabase Auth'
+          : 'Local JSON DB (./data/devzard.json) + Supabase Auth',
     },
   };
 }

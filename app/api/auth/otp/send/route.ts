@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
-    const supabase = getSupabaseConfig();
+    const supabase = await getSupabaseConfig();
     if (!supabase.configured || !supabase.otpEnabled) {
       return NextResponse.json(
         { error: 'Email OTP sign-in is not enabled. A Devzard admin can enable it in Admin Panel → Platform Setup.' },
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const settings = getEffectiveSettings();
+    const settings = await getEffectiveSettings();
     const body = await req.json();
     const email = String(body.email || '').trim().toLowerCase();
     const shouldCreateUser = body.shouldCreateUser !== false;

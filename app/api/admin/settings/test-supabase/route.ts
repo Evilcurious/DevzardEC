@@ -5,10 +5,10 @@ import { getEffectiveSettings } from '@/lib/settings';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  const { error } = requireAdmin();
+  const { error } = await requireAdmin();
   if (error) return error;
 
-  const s = getEffectiveSettings();
+  const s = await getEffectiveSettings();
   const url = (s.supabaseUrl || '').replace(/\/+$/, '');
   const baseUrl = (s.publicAppUrl || 'http://localhost:3000').replace(/\/+$/, '');
   const redirectUri = `${baseUrl}/api/auth/callback`;

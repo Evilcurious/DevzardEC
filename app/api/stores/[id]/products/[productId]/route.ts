@@ -7,10 +7,10 @@ export async function PATCH(
   req: Request,
   { params }: { params: { id: string; productId: string } }
 ) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const store = db.stores.find((s) => s.id === params.id);
   if (!store) return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
   if (store.ownerId !== user.id && user.role !== 'admin') {
@@ -48,10 +48,10 @@ export async function DELETE(
   _req: Request,
   { params }: { params: { id: string; productId: string } }
 ) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const store = db.stores.find((s) => s.id === params.id);
   if (!store) return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
   if (store.ownerId !== user.id && user.role !== 'admin') {

@@ -19,8 +19,8 @@ export async function GET(req: Request) {
   const bookmarkedOnly = url.searchParams.get('bookmarked') === 'true';
   const likedOnly = url.searchParams.get('liked') === 'true';
 
-  const currentUser = getCurrentUser();
-  const db = readDb();
+  const currentUser = await getCurrentUser();
+  const db = await readDb();
 
   const likedSet = new Set(
     currentUser ? db.likes.filter((l) => l.userId === currentUser.id).map((l) => l.storeId) : []
@@ -97,10 +97,10 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { user, error } = requireAuth();
+  const { user, error } = await requireAuth();
   if (error) return error;
 
-  const db = readDb();
+  const db = await readDb();
   const dbUser = db.users.find((u) => u.id === user.id);
   if (!dbUser) {
     return NextResponse.json({ error: 'Account not found.' }, { status: 404 });
@@ -122,7 +122,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const settings = getEffectiveSettings();
+    const settings = await getEffectiveSettings();
     const body = await req.json();
     const storeName = String(body.storeName || '').trim().slice(0, 60);
     const subdomain = sanitizeSubdomain(String(body.subdomain || storeName));

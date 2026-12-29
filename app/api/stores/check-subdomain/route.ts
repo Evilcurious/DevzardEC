@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ available: false, subdomain: clean, reason: `"${clean}" is a reserved subdomain.` });
   }
 
-  const db = readDb();
+  const db = await readDb();
   const taken = db.stores.some(
     (s) => s.subdomain.toLowerCase() === clean && (!excludeStoreId || s.id !== excludeStoreId)
   );

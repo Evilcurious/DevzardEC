@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const placement = url.searchParams.get('placement') || 'explore';
   const storeId = url.searchParams.get('storeId') || null;
 
-  const db = readDb();
+  const db = await readDb();
   const ads = db.ads.filter((a) => {
     if (!a.isActive) return false;
     if (placement === 'explore') {

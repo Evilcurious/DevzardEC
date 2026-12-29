@@ -28,8 +28,8 @@ export interface AuthProviderAvailability {
 }
 
 /** Effective Supabase Auth configuration (admin panel settings with env fallback). */
-export function getSupabaseConfig(): SupabaseConfig {
-  const s = getEffectiveSettings();
+export async function getSupabaseConfig(): Promise<SupabaseConfig> {
+  const s = await getEffectiveSettings();
   const url = (s.supabaseUrl || process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const anonKey = (s.supabaseAnonKey || process.env.SUPABASE_ANON_KEY || '').trim();
   const serviceRoleKey = (
@@ -58,8 +58,8 @@ export function getSupabaseConfig(): SupabaseConfig {
   };
 }
 
-export function getAuthProviderAvailability(): AuthProviderAvailability {
-  const c = getSupabaseConfig();
+export async function getAuthProviderAvailability(): Promise<AuthProviderAvailability> {
+  const c = await getSupabaseConfig();
   return {
     configured: c.configured,
     google: c.googleEnabled,
@@ -70,8 +70,8 @@ export function getAuthProviderAvailability(): AuthProviderAvailability {
   };
 }
 
-export function supabaseOAuthAuthorizeUrl(provider: SupabaseOAuthProvider): string | null {
-  const c = getSupabaseConfig();
+export async function supabaseOAuthAuthorizeUrl(provider: SupabaseOAuthProvider): Promise<string | null> {
+  const c = await getSupabaseConfig();
   if (!c.configured) return null;
   const redirectTo = `${c.baseUrl}/api/auth/callback`;
   const params = new URLSearchParams({
@@ -262,7 +262,7 @@ export async function signUpWithEmail(input: {
   | { status: 'verification_required'; userId?: string }
   | { status: 'error'; error: string; code: number }
 > {
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) return { status: 'error', error: 'Supabase Auth is not configured.', code: 400 };
 
   const body: Record<string, unknown> = {
@@ -295,7 +295,7 @@ export async function signInWithPassword(input: {
   email: string;
   password: string;
 }): Promise<{ session?: SupabaseSession; error?: string; code?: number }> {
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) return { error: 'Supabase Auth is not configured.', code: 400 };
 
   const res = await supabaseRequest(cfg, '/token?grant_type=password', {
@@ -317,7 +317,7 @@ export async function sendEmailOtp(input: {
   email: string;
   shouldCreateUser?: boolean;
 }): Promise<{ ok: boolean; error?: string }> {
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) return { ok: false, error: 'Supabase Auth is not configured.' };
 
   const res = await supabaseRequest(cfg, '/otp', {
@@ -348,7 +348,7 @@ export async function verifyEmailOtp(input: {
   token: string;
   type: 'signup' | 'email' | 'email_change' | 'magiclink';
 }): Promise<{ session?: SupabaseSession; error?: string; code?: number }> {
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) return { error: 'Supabase Auth is not configured.', code: 400 };
 
   const attempts = [
@@ -377,7 +377,7 @@ export async function exchangeOAuthCode(code: string): Promise<{
   session?: SupabaseSession;
   error?: string;
 }> {
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) return { error: 'Supabase Auth is not configured.' };
 
   const res = await supabaseRequest(cfg, '/token?grant_type=authorization_code', {
@@ -397,7 +397,7 @@ export async function exchangeOAuthCode(code: string): Promise<{
 }
 
 export async function fetchSupabaseUser(accessToken: string): Promise<SupabaseUser | null> {
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) return null;
   const res = await supabaseRequest(cfg, '/user', { method: 'GET', accessToken });
   if (!res.ok || !res.data) return null;
@@ -409,7 +409,7 @@ export async function requestEmailChange(input: {
   accessToken: string;
   newEmail: string;
 }): Promise<{ ok: boolean; error?: string }> {
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) return { ok: false, error: 'Supabase Auth is not configured.' };
 
   const res = await supabaseRequest(cfg, '/user', {
@@ -431,7 +431,7 @@ export async function requestEmailChange(input: {
 
 export async function signOutSupabase(accessToken?: string): Promise<void> {
   if (!accessToken) return;
-  const cfg = getSupabaseConfig();
+  const cfg = await getSupabaseConfig();
   if (!cfg.configured) return;
   try {
     await supabaseRequest(cfg, '/logout', { method: 'POST', accessToken });
