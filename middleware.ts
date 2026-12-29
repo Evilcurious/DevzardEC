@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { RESERVED_SUBDOMAINS } from './lib/constants';
 
 const ROOT_DOMAIN = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'devzard.online').toLowerCase();
 
@@ -28,7 +29,7 @@ export function middleware(req: NextRequest) {
     subdomain = hostWithoutPort.slice(0, -'.localhost'.length);
   }
 
-  if (subdomain && subdomain !== 'www' && subdomain !== 'app' && !subdomain.includes('.')) {
+  if (subdomain && subdomain !== 'www' && subdomain !== 'app' && !subdomain.includes('.') && !RESERVED_SUBDOMAINS.has(subdomain)) {
     // Allow merchant/admin links on subdomain to go back to root domain or stay routed
     if (pathname === '/' || !pathname.startsWith('/store/')) {
       url.pathname = `/store/${subdomain}${pathname === '/' ? '' : pathname}`;
