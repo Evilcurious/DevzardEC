@@ -3,6 +3,7 @@ import { getCurrentSession, requireAuth } from '@/lib/auth';
 import { readDb } from '@/lib/db';
 import { getSupabaseConfig, requestEmailChange } from '@/lib/supabase';
 import { isValidEmail } from '@/lib/security';
+import { checkRateLimit, recordFailure } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'That email address is already used by another account.' }, { status: 409 });
     }
 
+    // Rate limit email-change code requests per user + target address.
+    const rlKey = `email-change:${user.id}:${newEmail}`;
+    if (await checkRateLimit(rlKey)) {
+      return NextResponse.json(
+        { error: 'Too many code requests. Please wait a few minutes and try again.' },
+        { status: 429 }
+      );
+    }
+
     const supabase = getSupabaseConfig();
     if (!supabase.configured) {
       return NextResponse.json(
@@ -47,6 +57,7 @@ export async function POST(req: Request) {
       newEmail,
     });
     if (!result.ok) {
+      recordFailure(rlKey);
       return NextResponse.json({ error: result.error || 'Could not send the verification email.' }, { status: 502 });
     }
 

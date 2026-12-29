@@ -11,9 +11,19 @@ export async function PATCH(req: Request) {
     const body = await req.json();
     const db = readDb();
 
+    // Email is intentionally NOT editable here. Changing the account email must
+    // go through the verified OTP flow (send-otp + verify-otp) so the new
+    // address is confirmed before it takes effect. Reject any direct attempt.
+    if (body.email !== undefined && String(body.email).trim().toLowerCase() !== user.email.toLowerCase()) {
+      return NextResponse.json(
+        { error: 'Email changes must be verified with a code sent to the new address. Use the "Change Email Address" flow.' },
+        { status: 403 }
+      );
+    }
+
     const nextUsername =
       body.username !== undefined ? String(body.username).trim().replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 24) : user.username;
-    const nextEmail = body.email !== undefined ? String(body.email).trim().toLowerCase() : user.email;
+    const nextEmail = user.email;
     const nextBio = body.bio !== undefined ? String(body.bio).trim().slice(0, 300) : user.bio;
     const nextAvatarUrl = body.avatarUrl !== undefined ? sanitizeUrl(String(body.avatarUrl)) : user.avatarUrl;
     const validThemes = new Set(['white', 'silver', 'black', 'oled']);

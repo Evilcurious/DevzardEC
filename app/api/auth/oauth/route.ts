@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseConfig, supabaseOAuthAuthorizeUrl } from '@/lib/supabase';
+import { isSecureRequest } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,7 @@ export async function GET(req: Request) {
     res.cookies.set('devzard_auth_next', next, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.COOKIE_SECURE === 'true',
+      secure: isSecureRequest(),
       path: '/',
       maxAge: 600,
     });

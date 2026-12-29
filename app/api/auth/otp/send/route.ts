@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseConfig, sendEmailOtp } from '@/lib/supabase';
 import { isValidEmail } from '@/lib/security';
 import { getEffectiveSettings } from '@/lib/settings';
+import { checkRateLimit, recordFailure } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,8 +31,21 @@ export async function POST(req: Request) {
       );
     }
 
+    // Rate limit OTP requests per email AND per IP to prevent email bombing.
+    const forwarded = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim();
+    const ip = forwarded || 'unknown';
+    const rlEmailKey = `otp-send:${email}`;
+    const rlIpKey = `otp-send:ip:${ip}`;
+    if ((await checkRateLimit(rlEmailKey)) || (await checkRateLimit(rlIpKey))) {
+      return NextResponse.json(
+        { error: 'Too many code requests. Please wait a few minutes and try again.' },
+        { status: 429 }
+      );
+    }
+
     const result = await sendEmailOtp({ email, shouldCreateUser });
     if (!result.ok) {
+      recordFailure(rlEmailKey);
       return NextResponse.json({ error: result.error || 'Could not send the verification email.' }, { status: 502 });
     }
 

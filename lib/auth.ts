@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { mutateDb, readDb, toSafeUser } from './db';
 import { generateToken } from './security';
@@ -6,6 +6,18 @@ import { SESSION_COOKIE_NAME } from './constants';
 import type { AuthProvider, SafeUser, Session, User } from './types';
 
 const SESSION_DAYS = 30;
+
+/**
+ * Cookies must be Secure when served over HTTPS. On Vercel/proxy deployments
+ * the `x-forwarded-proto` header tells us the real protocol, so we honor it
+ * even when COOKIE_SECURE isn't explicitly set.
+ */
+export function isSecureRequest(): boolean {
+  if (process.env.COOKIE_SECURE === 'true') return true;
+  if (process.env.COOKIE_SECURE === 'false') return false;
+  const proto = (headers().get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
+  return proto === 'https';
+}
 
 export async function createSession(
   userId: string,
@@ -45,11 +57,10 @@ export async function destroySession(token?: string): Promise<void> {
 }
 
 export function attachSessionCookie(res: NextResponse, token: string): void {
-  const isSecure = process.env.COOKIE_SECURE === 'true';
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isSecure,
+    secure: isSecureRequest(),
     path: '/',
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   });
@@ -59,7 +70,7 @@ export function clearSessionCookie(res: NextResponse): void {
   res.cookies.set(SESSION_COOKIE_NAME, '', {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.COOKIE_SECURE === 'true',
+    secure: isSecureRequest(),
     path: '/',
     maxAge: 0,
   });

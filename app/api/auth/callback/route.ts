@@ -6,7 +6,7 @@ import {
   providerFromSupabaseUser,
   upsertLocalUser,
 } from '@/lib/supabase';
-import { attachSessionCookie, createSession } from '@/lib/auth';
+import { attachSessionCookie, createSession, isSecureRequest } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +66,13 @@ export async function GET(req: Request) {
 
     const res = NextResponse.redirect(new URL(destination, req.url));
     attachSessionCookie(res, token);
-    res.cookies.set('devzard_auth_next', '', { maxAge: 0, path: '/' });
+    res.cookies.set('devzard_auth_next', '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isSecureRequest(),
+      path: '/',
+      maxAge: 0,
+    });
     return res;
   } catch (err) {
     console.error('Supabase OAuth callback error:', err);

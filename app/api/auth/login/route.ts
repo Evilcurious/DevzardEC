@@ -3,6 +3,7 @@ import { readDb, toSafeUser } from '@/lib/db';
 import { attachSessionCookie, createSession } from '@/lib/auth';
 import { verifyPassword } from '@/lib/security';
 import { getSupabaseConfig, signInWithPassword, upsertLocalUser } from '@/lib/supabase';
+import { checkRateLimit, clearRateLimit, recordFailure } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,26 @@ export async function POST(req: Request) {
     const localUser = db.users.find((u) => u.email.toLowerCase() === email);
     const supabase = getSupabaseConfig();
 
+    // Brute-force protection: lock out repeated failed attempts per email.
+    const rlKey = `login:${email}`;
+    if (await checkRateLimit(rlKey)) {
+      return NextResponse.json(
+        { error: 'Too many failed attempts. Please wait a few minutes and try again.' },
+        { status: 429 }
+      );
+    }
+
+    const fail = (code: number, message: string) => {
+      const { locked } = recordFailure(rlKey);
+      if (locked) {
+        return NextResponse.json(
+          { error: 'Too many failed attempts. Please wait a few minutes and try again.' },
+          { status: 429 }
+        );
+      }
+      return NextResponse.json({ error: message }, { status: code });
+    };
+
     // Seeded / locally-created password accounts keep working (demo + fallback).
     if (localUser && localUser.passwordHash) {
       if (localUser.isSuspended) {
@@ -29,9 +50,8 @@ export async function POST(req: Request) {
         );
       }
       const ok = verifyPassword(password, localUser.passwordHash, localUser.salt);
-      if (!ok) {
-        return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
-      }
+      if (!ok) return fail(401, 'Invalid email or password.');
+      clearRateLimit(rlKey);
       const token = await createSession(localUser.id, { provider: localUser.authProvider });
       const res = NextResponse.json({ user: toSafeUser(localUser) });
       attachSessionCookie(res, token);
@@ -39,16 +59,14 @@ export async function POST(req: Request) {
     }
 
     if (!supabase.configured) {
-      return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+      return fail(401, 'Invalid email or password.');
     }
 
     const result = await signInWithPassword({ email, password });
     if (!result.session) {
-      return NextResponse.json(
-        { error: result.error || 'Invalid email or password.' },
-        { status: result.code || 401 }
-      );
+      return fail(result.code || 401, result.error || 'Invalid email or password.');
     }
+    clearRateLimit(rlKey);
 
     const session = result.session;
     const user = await upsertLocalUser({

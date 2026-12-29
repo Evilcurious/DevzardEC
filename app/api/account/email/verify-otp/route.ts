@@ -3,6 +3,7 @@ import { getCurrentSession, requireAuth } from '@/lib/auth';
 import { mutateDb, readDb } from '@/lib/db';
 import { getSupabaseConfig, upsertLocalUser, verifyEmailOtp } from '@/lib/supabase';
 import { isValidEmail } from '@/lib/security';
+import { recordFailure } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,9 +38,15 @@ export async function POST(req: Request) {
 
     const result = await verifyEmailOtp({ email: newEmail, token, type: 'email_change' });
     if (!result.session) {
+      // Brute-force protection against guessing the verification code.
+      const { locked } = recordFailure(`email-change-verify:${user.id}:${newEmail}`);
       return NextResponse.json(
-        { error: result.error || 'That verification code is invalid or has expired.' },
-        { status: result.code || 401 }
+        {
+          error: locked
+            ? 'Too many failed attempts. Please request a new code and try again.'
+            : result.error || 'That verification code is invalid or has expired.',
+        },
+        { status: locked ? 429 : result.code || 401 }
       );
     }
 

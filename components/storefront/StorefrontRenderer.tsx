@@ -68,6 +68,13 @@ export function StorefrontRenderer({
   }, [templateRecord, store, products, ads]);
 
   const effectiveLayout = templateRecord?.baseTemplate || store.template;
+  // Only the genuine built-in "dijla" template renders the exact Dijla demo
+  // storefront. Any other template — including new templates that happen to be
+  // based on dijla — renders the generic themed storefront below, so newly
+  // added templates never fall back to showing the demo.
+  const isDijla =
+    (templateRecord ? templateRecord.id === 'dijla' : store.template === 'dijla') &&
+    effectiveLayout === 'dijla';
   const { user, refreshAuth } = useAuth();
   const { toast } = useToast();
 
@@ -221,7 +228,6 @@ export function StorefrontRenderer({
     }
   };
 
-  const isDijla = effectiveLayout !== 'minimal';
   const surface = isDark
     ? 'bg-slate-950 text-slate-100'
     : isDijla

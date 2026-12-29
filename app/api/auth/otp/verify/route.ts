@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { attachSessionCookie, createSession } from '@/lib/auth';
 import { getSupabaseConfig, upsertLocalUser, verifyEmailOtp } from '@/lib/supabase';
 import { isValidEmail } from '@/lib/security';
+import { recordFailure } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,9 +32,16 @@ export async function POST(req: Request) {
 
     const result = await verifyEmailOtp({ email, token, type: type as 'signup' | 'email' | 'email_change' | 'magiclink' });
     if (!result.session) {
+      // Brute-force protection against guessing the verification code.
+      const rlKey = `otp-verify:${type}:${email}`;
+      const { locked } = recordFailure(rlKey);
       return NextResponse.json(
-        { error: result.error || 'That verification code is invalid or has expired.' },
-        { status: result.code || 401 }
+        {
+          error: locked
+            ? 'Too many failed attempts. Please request a new code and try again.'
+            : result.error || 'That verification code is invalid or has expired.',
+        },
+        { status: locked ? 429 : result.code || 401 }
       );
     }
 
