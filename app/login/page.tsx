@@ -1,8 +1,8 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Mail, Lock, Loader2, AlertCircle, KeyRound, ShieldCheck } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { SupabaseAuthButtons } from '@/components/AuthProviders';
@@ -22,9 +22,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   account_suspended: 'This account has been suspended by an administrator.',
 };
 
-function LoginFormContent() {
+function LoginFormContent({ searchParams }: { searchParams: URLSearchParams }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { refreshAuth, user, authProviders } = useAuth();
   const { toast } = useToast();
 
@@ -302,13 +301,11 @@ function LoginFormContent() {
   );
 }
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
   return (
     <div className="min-h-screen bg-dz-bg text-dz-text">
       <Navbar />
-      <Suspense fallback={<div className="py-20 text-center text-sm text-dz-muted">Loading...</div>}>
-        <LoginFormContent />
-      </Suspense>
+      <LoginFormContent searchParams={new URLSearchParams(searchParams as Record<string, string>)} />
     </div>
   );
 }
