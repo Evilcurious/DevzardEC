@@ -430,16 +430,23 @@ export async function exchangeOAuthCode(code: string): Promise<{
   const cfg = await getSupabaseConfig();
   if (!cfg.configured) return { error: 'Supabase Auth is not configured.' };
 
+  // OAuth 2.0 requires the token request to include the SAME redirect_uri used
+  // in the authorization request. Supabase sets that to its own callback
+  // (https://<ref>.supabase.co/auth/v1/callback); omitting it makes Supabase
+  // reject the exchange with an invalid_grant / redirect mismatch.
+  const redirectUri = `${cfg.url}/auth/v1/callback`;
+
   const res = await supabaseRequest(cfg, '/token?grant_type=authorization_code', {
     method: 'POST',
-    body: { code },
+    body: { code, redirect_uri: redirectUri },
   });
   if (!res.ok) {
-    return {
-      error:
-        (res.data as { error_description?: string; msg?: string } | null)?.error_description ||
-        'Could not complete the sign-in. Please try again.',
-    };
+    const msg =
+      (res.data as { error_description?: string; msg?: string } | null)?.error_description ||
+      (res.data as { msg?: string } | null)?.msg ||
+      'Could not complete the sign-in. Please try again.';
+    console.error('Supabase OAuth code exchange failed:', res.status, msg);
+    return { error: msg };
   }
   const session = normalizeSession(res.data as Record<string, unknown>);
   if (!session.accessToken) return { error: 'Supabase did not return a session.' };
