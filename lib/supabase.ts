@@ -291,6 +291,56 @@ export async function signUpWithEmail(input: {
   };
 }
 
+/**
+ * Creates a Supabase user silently via the admin API (service_role key).
+ * This sends NO email — no confirmation link — so the only message the user
+ * receives is the OTP verification code, which is sent separately by
+ * sendEmailOtp(). We set email_confirmation_required:false so the account is
+ * confirmed immediately; the OTP then acts purely as the sign-in step.
+ *
+ * Returns alreadyExists=true when the email is already registered, so the
+ * caller can fall back to OTP verification for existing accounts.
+ */
+export async function createUserSilently(input: {
+  email: string;
+  password?: string;
+  username?: string;
+}): Promise<{ ok: boolean; userId?: string; alreadyExists?: boolean; error?: string }> {
+  const cfg = await getSupabaseConfig();
+  if (!cfg.configured) return { ok: false, error: 'Supabase Auth is not configured.' };
+
+  const body: Record<string, unknown> = {
+    email: input.email,
+    email_confirmation_required: false,
+    user_metadata: { username: input.username || input.email.split('@')[0] },
+  };
+  if (input.password) body.password = input.password;
+
+  const res = await supabaseRequest(cfg, '/users', {
+    method: 'POST',
+    body,
+    apikey: cfg.serviceRoleKey,
+  });
+
+  if (!res.ok) {
+    const msg =
+      (res.data as { msg?: string; message?: string; error_description?: string } | null)?.msg ||
+      (res.data as { message?: string } | null)?.message ||
+      (res.data as { error_description?: string } | null)?.error_description ||
+      'Could not create your account.';
+    const alreadyExists = /already|duplicate|22P01/i.test(msg) || res.status === 422;
+    return { ok: false, alreadyExists, error: msg };
+  }
+
+  const data = res.data as Record<string, unknown>;
+  const userId = String(
+    (data.id as string) ||
+      ((data.user as Record<string, unknown> | null)?.id as string) ||
+      ''
+  );
+  return { ok: true, userId: userId || undefined };
+}
+
 export async function signInWithPassword(input: {
   email: string;
   password: string;

@@ -4,7 +4,7 @@ import { mutateDb, readDb, toSafeUser } from '@/lib/db';
 import { attachSessionCookie, createSession } from '@/lib/auth';
 import { hashPassword, isValidEmail } from '@/lib/security';
 import { getEffectiveSettings } from '@/lib/settings';
-import { getSupabaseConfig, signUpWithEmail, upsertLocalUser } from '@/lib/supabase';
+import { getSupabaseConfig, createUserSilently } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,47 +45,34 @@ export async function POST(req: Request) {
         );
       }
 
-      const result = await signUpWithEmail({ email, password: password || undefined, username });
-      if (result.status === 'error') {
-        return NextResponse.json({ error: result.error }, { status: result.code || 502 });
-      }
-
-      if (result.status === 'verification_required') {
+      // Create the user silently via the Supabase admin API (service_role). This
+      // sends NO email — no confirmation link — so the only message the user
+      // receives is the OTP verification code, which the client sends right
+      // after this response via /api/auth/otp/send.
+      const created = await createUserSilently({
+        email,
+        password: password || undefined,
+        username,
+      });
+      if (!created.ok && !created.alreadyExists) {
         return NextResponse.json(
-          {
-            status: 'verification_required',
-            email,
-            message:
-              'Account created! We sent a verification code to your email — enter it below to finish signing up.',
-          },
-          { status: 201 }
+          { error: created.error || 'Could not create your account.' },
+          { status: 502 }
         );
       }
 
-      const session = result.session;
-      const user = await upsertLocalUser({
-        supabaseId: session.user.id,
-        email: session.user.email,
-        username: username || (session.user.metadata.username as string) || undefined,
-        avatarUrl: session.user.avatarUrl,
-        provider: 'otp',
-        emailVerified: Boolean(session.user.emailConfirmedAt),
-      });
-      if (!user) {
-        return NextResponse.json(
-          { error: 'This account has been suspended by an administrator.' },
-          { status: 403 }
-        );
-      }
-
-      const token = await createSession(user.id, {
-        provider: 'otp',
-        supabaseAccessToken: session.accessToken,
-        supabaseRefreshToken: session.refreshToken,
-      });
-      const res = NextResponse.json({ user, status: 'verified' }, { status: 201 });
-      attachSessionCookie(res, token);
-      return res;
+      // Whether newly created or already existing, require OTP verification.
+      // The OTP code is delivered by the OTP endpoint (reauthentication template
+      // contains {{ .Token }}), never a confirmation link.
+      return NextResponse.json(
+        {
+          status: 'verification_required',
+          email,
+          message:
+            'Account created! We sent a verification code to your email — enter it below to finish signing up.',
+        },
+        { status: 201 }
+      );
     }
 
     // ── Local fallback (Supabase not configured) ─────────────────────────────
