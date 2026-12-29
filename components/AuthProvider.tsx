@@ -4,6 +4,15 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import type { SafeUser } from '@/lib/types';
 import { useTheme } from './ThemeProvider';
 
+export interface AuthProviderAvailability {
+  configured: boolean;
+  google: boolean;
+  github: boolean;
+  emailPassword: boolean;
+  emailOtp: boolean;
+  signup: boolean;
+}
+
 interface PublicPlatformConfig {
   siteName: string;
   rootDomain: string;
@@ -14,13 +23,13 @@ interface PublicPlatformConfig {
   maintenanceMessage: string;
   globalBannerEnabled: boolean;
   globalBannerText: string;
-  googleEnabled: boolean;
+  authProviders: AuthProviderAvailability;
 }
 
 interface AuthContextValue {
   user: SafeUser | null;
   loading: boolean;
-  googleEnabled: boolean;
+  authProviders: AuthProviderAvailability;
   platformConfig: PublicPlatformConfig | null;
   bookmarkedStoreIds: string[];
   likedStoreIds: string[];
@@ -31,10 +40,19 @@ interface AuthContextValue {
   logout: () => Promise<void>;
 }
 
+const EMPTY_PROVIDERS: AuthProviderAvailability = {
+  configured: false,
+  google: false,
+  github: false,
+  emailPassword: false,
+  emailOtp: false,
+  signup: false,
+};
+
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: true,
-  googleEnabled: false,
+  authProviders: EMPTY_PROVIDERS,
   platformConfig: null,
   bookmarkedStoreIds: [],
   likedStoreIds: [],
@@ -49,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { applyThemeSilently } = useTheme();
   const [user, setUser] = useState<SafeUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [authProviders, setAuthProviders] = useState<AuthProviderAvailability>(EMPTY_PROVIDERS);
   const [platformConfig, setPlatformConfig] = useState<PublicPlatformConfig | null>(null);
   const [bookmarkedStoreIds, setBookmarkedStoreIds] = useState<string[]>([]);
   const [likedStoreIds, setLikedStoreIds] = useState<string[]>([]);
@@ -65,7 +83,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (data.user?.preferredTheme) {
           applyThemeSilently(data.user.preferredTheme);
         }
-        setGoogleEnabled(Boolean(data.googleEnabled));
+        setAuthProviders(
+          data.authProviders || (data.platformConfig && data.platformConfig.authProviders) || EMPTY_PROVIDERS
+        );
         setPlatformConfig(data.platformConfig || null);
         setBookmarkedStoreIds(data.bookmarkedStoreIds || []);
         setLikedStoreIds(data.likedStoreIds || []);
@@ -97,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         loading,
-        googleEnabled,
+        authProviders,
         platformConfig,
         bookmarkedStoreIds,
         likedStoreIds,

@@ -41,11 +41,29 @@ export async function PATCH(req: Request) {
       }
     };
 
-    const nextGoogleSecret = body.clearGoogleClientSecret
+    const cleanSupabaseUrl = (val: unknown, fallback: string) => {
+      const s = String(val ?? fallback).trim().replace(/\/+$/, '');
+      if (!s) return '';
+      try {
+        const parsed = new URL(s);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+        return parsed.toString().replace(/\/+$/, '');
+      } catch {
+        return '';
+      }
+    };
+
+    const nextAnonKey = body.clearSupabaseAnonKey
       ? ''
-      : typeof body.googleClientSecret === 'string' && body.googleClientSecret.trim().length > 0
-      ? body.googleClientSecret.trim()
-      : current.googleClientSecret;
+      : typeof body.supabaseAnonKey === 'string' && body.supabaseAnonKey.trim().length > 0
+      ? body.supabaseAnonKey.trim()
+      : current.supabaseAnonKey;
+
+    const nextServiceRoleKey = body.clearSupabaseServiceRoleKey
+      ? ''
+      : typeof body.supabaseServiceRoleKey === 'string' && body.supabaseServiceRoleKey.trim().length > 0
+      ? body.supabaseServiceRoleKey.trim()
+      : current.supabaseServiceRoleKey;
 
     const nextSmtpPassword = body.clearSmtpPassword
       ? ''
@@ -53,30 +71,53 @@ export async function PATCH(req: Request) {
       ? body.smtpPassword.trim()
       : current.smtpPassword;
 
+    const nextUrl = cleanSupabaseUrl(body.supabaseUrl, current.supabaseUrl);
+    if (body.supabaseUrl !== undefined && String(body.supabaseUrl).trim() && !nextUrl) {
+      return NextResponse.json(
+        { error: 'Supabase URL must be a valid https://<project-ref>.supabase.co address.' },
+        { status: 400 }
+      );
+    }
+
+    const bool = (val: unknown, fallback: boolean) =>
+      typeof val === 'boolean' ? val : fallback;
+
     const updated = {
       siteName: String(body.siteName ?? current.siteName).trim().slice(0, 40) || 'Devzard',
-      rootDomain: String(body.rootDomain ?? current.rootDomain).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || 'devzard.online',
+      rootDomain:
+        String(body.rootDomain ?? current.rootDomain)
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, '')
+          .replace(/\/.*$/, '') || 'devzard.online',
       publicAppUrl: cleanUrl(body.publicAppUrl, current.publicAppUrl),
       defaultCurrency: String(body.defaultCurrency ?? current.defaultCurrency).trim().slice(0, 8) || 'Rs.',
       supportEmail: String(body.supportEmail ?? current.supportEmail).trim(),
-      registrationEnabled:
-        typeof body.registrationEnabled === 'boolean' ? body.registrationEnabled : current.registrationEnabled,
-      allowMerchants: typeof body.allowMerchants === 'boolean' ? body.allowMerchants : current.allowMerchants,
-      defaultAdsOnNewStores:
-        typeof body.defaultAdsOnNewStores === 'boolean' ? body.defaultAdsOnNewStores : current.defaultAdsOnNewStores,
-      maintenanceMode: typeof body.maintenanceMode === 'boolean' ? body.maintenanceMode : current.maintenanceMode,
+      registrationEnabled: bool(body.registrationEnabled, current.registrationEnabled),
+      allowMerchants: bool(body.allowMerchants, current.allowMerchants),
+      defaultAdsOnNewStores: bool(body.defaultAdsOnNewStores, current.defaultAdsOnNewStores),
+      maintenanceMode: bool(body.maintenanceMode, current.maintenanceMode),
       maintenanceMessage: String(body.maintenanceMessage ?? current.maintenanceMessage).trim().slice(0, 260),
-      globalBannerEnabled:
-        typeof body.globalBannerEnabled === 'boolean' ? body.globalBannerEnabled : current.globalBannerEnabled,
+      globalBannerEnabled: bool(body.globalBannerEnabled, current.globalBannerEnabled),
       globalBannerText: String(body.globalBannerText ?? current.globalBannerText).trim().slice(0, 200),
-      googleOAuthEnabled:
-        typeof body.googleOAuthEnabled === 'boolean' ? body.googleOAuthEnabled : current.googleOAuthEnabled,
-      googleClientId: String(body.googleClientId ?? current.googleClientId).trim(),
-      googleClientSecret: nextGoogleSecret,
-      smtpEnabled: typeof body.smtpEnabled === 'boolean' ? body.smtpEnabled : current.smtpEnabled,
+      // Supabase Auth
+      supabaseEnabled: bool(body.supabaseEnabled, current.supabaseEnabled),
+      supabaseUrl: nextUrl,
+      supabaseAnonKey: nextAnonKey,
+      supabaseServiceRoleKey: nextServiceRoleKey,
+      supabaseGoogleEnabled: bool(body.supabaseGoogleEnabled, current.supabaseGoogleEnabled),
+      supabaseGitHubEnabled: bool(body.supabaseGitHubEnabled, current.supabaseGitHubEnabled),
+      supabaseEmailPasswordEnabled: bool(
+        body.supabaseEmailPasswordEnabled,
+        current.supabaseEmailPasswordEnabled
+      ),
+      supabaseEmailSignupEnabled: bool(body.supabaseEmailSignupEnabled, current.supabaseEmailSignupEnabled),
+      supabaseEmailOtpEnabled: bool(body.supabaseEmailOtpEnabled, current.supabaseEmailOtpEnabled),
+      // SMTP
+      smtpEnabled: bool(body.smtpEnabled, current.smtpEnabled),
       smtpHost: String(body.smtpHost ?? current.smtpHost).trim(),
       smtpPort: Math.max(1, Math.min(65535, Number(body.smtpPort ?? current.smtpPort) || 587)),
-      smtpSecure: typeof body.smtpSecure === 'boolean' ? body.smtpSecure : current.smtpSecure,
+      smtpSecure: bool(body.smtpSecure, current.smtpSecure),
       smtpUser: String(body.smtpUser ?? current.smtpUser).trim(),
       smtpPassword: nextSmtpPassword,
       smtpFromEmail: String(body.smtpFromEmail ?? current.smtpFromEmail).trim(),

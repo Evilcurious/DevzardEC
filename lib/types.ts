@@ -37,14 +37,19 @@ export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | '
 
 export type AdPlacement = 'explore' | 'storefront' | 'both';
 
+export type AuthProvider = 'local' | 'google' | 'github' | 'otp';
+
 export interface User {
   id: string;
   username: string;
   email: string;
   passwordHash: string;
   salt: string;
-  authProvider: 'local' | 'google';
+  authProvider: AuthProvider;
+  supabaseId?: string;
   googleId?: string;
+  githubId?: string;
+  emailVerified?: boolean;
   avatarUrl: string;
   bio: string;
   role: UserRole;
@@ -59,7 +64,9 @@ export interface SafeUser {
   id: string;
   username: string;
   email: string;
-  authProvider: 'local' | 'google';
+  authProvider: AuthProvider;
+  supabaseId?: string;
+  emailVerified?: boolean;
   avatarUrl: string;
   bio: string;
   role: UserRole;
@@ -75,6 +82,9 @@ export interface Session {
   userId: string;
   createdAt: string;
   expiresAt: string;
+  provider?: AuthProvider;
+  supabaseAccessToken?: string;
+  supabaseRefreshToken?: string;
 }
 
 export interface Store {
@@ -200,10 +210,16 @@ export interface PlatformSettings {
   // Global Announcement Banner
   globalBannerEnabled: boolean;
   globalBannerText: string;
-  // Google OAuth 2.0
-  googleOAuthEnabled: boolean;
-  googleClientId: string;
-  googleClientSecret: string;
+  // Supabase Authentication (Google / GitHub / Email + OTP)
+  supabaseEnabled: boolean;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  supabaseServiceRoleKey: string;
+  supabaseGoogleEnabled: boolean;
+  supabaseGitHubEnabled: boolean;
+  supabaseEmailPasswordEnabled: boolean;
+  supabaseEmailSignupEnabled: boolean;
+  supabaseEmailOtpEnabled: boolean;
   // Optional SMTP Email Setup
   smtpEnabled: boolean;
   smtpHost: string;

@@ -79,3 +79,20 @@ export function formatPrice(amount: number, currency = 'Rs.'): string {
 export function getGoogleOAuthConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
+
+export type AuthProviderKind = 'local' | 'google' | 'github' | 'otp';
+
+export function providerLabel(provider: AuthProviderKind | string | undefined): string {
+  switch (provider) {
+    case 'google':
+      return 'Google';
+    case 'github':
+      return 'GitHub';
+    case 'otp':
+      return 'Email OTP';
+    case 'local':
+      return 'Password';
+    default:
+      return provider || 'Auth';
+  }
+}

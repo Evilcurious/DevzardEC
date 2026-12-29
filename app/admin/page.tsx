@@ -34,7 +34,7 @@ import { useToast } from '@/components/ToastProvider';
 import { ImageUploadInput } from '@/components/ImageUploadInput';
 import { AdBanner } from '@/components/AdBanner';
 import { PlatformSetupTab } from '@/components/admin/PlatformSetupTab';
-import { ROOT_DOMAIN, STORE_CATEGORIES, formatStoreUrl } from '@/lib/constants';
+import { ROOT_DOMAIN, STORE_CATEGORIES, formatStoreUrl, providerLabel } from '@/lib/constants';
 import { STARTER_CUSTOM_HTML, TEMPLATES as DEFAULT_TEMPLATES } from '@/lib/templates';
 import { sanitizeSubdomain } from '@/lib/security';
 import type { Ad, AdPlacement, SafeUser, Store, TemplateKind, TemplateRecord } from '@/lib/types';
@@ -947,7 +947,7 @@ export default function AdminPage() {
                             <p className="text-sm font-bold text-dz-text">{u.username}</p>
                             <p className="text-dz-muted">{u.email}</p>
                           </td>
-                          <td className="px-4 py-3 uppercase text-dz-dim">{u.authProvider}</td>
+                          <td className="px-4 py-3 uppercase text-dz-dim">{providerLabel(u.authProvider)}</td>
                           <td className="px-4 py-3 font-semibold text-dz-text">{u.storesCount}</td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-1.5">

@@ -3,11 +3,18 @@ import { NextResponse } from 'next/server';
 import { mutateDb, readDb, toSafeUser } from './db';
 import { generateToken } from './security';
 import { SESSION_COOKIE_NAME } from './constants';
-import type { SafeUser, User } from './types';
+import type { AuthProvider, SafeUser, Session, User } from './types';
 
 const SESSION_DAYS = 30;
 
-export async function createSession(userId: string): Promise<string> {
+export async function createSession(
+  userId: string,
+  extras?: {
+    provider?: AuthProvider;
+    supabaseAccessToken?: string;
+    supabaseRefreshToken?: string;
+  }
+): Promise<string> {
   const token = generateToken(32);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000);
@@ -21,6 +28,9 @@ export async function createSession(userId: string): Promise<string> {
       userId,
       createdAt: nowIso,
       expiresAt: expiresAt.toISOString(),
+      provider: extras?.provider,
+      supabaseAccessToken: extras?.supabaseAccessToken,
+      supabaseRefreshToken: extras?.supabaseRefreshToken,
     });
   });
 
@@ -59,7 +69,7 @@ export function getSessionTokenFromCookies(): string | undefined {
   return cookies().get(SESSION_COOKIE_NAME)?.value;
 }
 
-export function getCurrentUserRaw(): User | null {
+export function getCurrentSession(): { user: User; session: Session } | null {
   const token = getSessionTokenFromCookies();
   if (!token) return null;
 
@@ -70,7 +80,11 @@ export function getCurrentUserRaw(): User | null {
 
   const user = db.users.find((u) => u.id === session.userId);
   if (!user || user.isSuspended) return null;
-  return user;
+  return { user, session };
+}
+
+export function getCurrentUserRaw(): User | null {
+  return getCurrentSession()?.user || null;
 }
 
 export function getCurrentUser(): SafeUser | null {

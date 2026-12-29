@@ -102,18 +102,20 @@ export async function mutateDb<T>(fn: (db: DatabaseSchema) => T | Promise<T>): P
 }
 
 export function toSafeUser(user: User): SafeUser {
-  return {
-    id: user.id,
-    username: user.username,
-    email: user.email,
-    authProvider: user.authProvider,
-    avatarUrl: user.avatarUrl || '',
-    bio: user.bio || '',
-    role: user.role,
-    isMerchant: Boolean(user.isMerchant),
-    isSuspended: Boolean(user.isSuspended),
-    preferredTheme: user.preferredTheme || 'white',
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-  };
+    return {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      authProvider: user.authProvider,
+      supabaseId: user.supabaseId,
+      emailVerified: user.emailVerified,
+      avatarUrl: user.avatarUrl || '',
+      bio: user.bio || '',
+      role: user.role,
+      isMerchant: Boolean(user.isMerchant),
+      isSuspended: Boolean(user.isSuspended),
+      preferredTheme: user.preferredTheme || 'white',
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
 }

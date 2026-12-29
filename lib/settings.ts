@@ -16,9 +16,16 @@ export function getDefaultSettings(): PlatformSettings {
     maintenanceMessage: 'Devzard is undergoing scheduled maintenance. Please check back shortly.',
     globalBannerEnabled: false,
     globalBannerText: '',
-    googleOAuthEnabled: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    googleClientId: process.env.GOOGLE_CLIENT_ID || '',
-    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    // Supabase Auth (Google / GitHub / Email + OTP)
+    supabaseEnabled: false,
+    supabaseUrl: process.env.SUPABASE_URL || '',
+    supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+    supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    supabaseGoogleEnabled: true,
+    supabaseGitHubEnabled: true,
+    supabaseEmailPasswordEnabled: true,
+    supabaseEmailSignupEnabled: true,
+    supabaseEmailOtpEnabled: true,
     smtpEnabled: false,
     smtpHost: process.env.SMTP_HOST || '',
     smtpPort: Number(process.env.SMTP_PORT) || 587,
@@ -43,8 +50,10 @@ export function getEffectiveSettings(): PlatformSettings {
     return {
       ...defaults,
       ...s,
-      googleClientId: (s.googleClientId || defaults.googleClientId || '').trim(),
-      googleClientSecret: (s.googleClientSecret || defaults.googleClientSecret || '').trim(),
+      supabaseUrl: (s.supabaseUrl || defaults.supabaseUrl || '').trim().replace(/\/+$/, ''),
+      supabaseAnonKey: (s.supabaseAnonKey || defaults.supabaseAnonKey || '').trim(),
+      supabaseServiceRoleKey:
+        (s.supabaseServiceRoleKey || defaults.supabaseServiceRoleKey || '').trim(),
       smtpPassword: s.smtpPassword || defaults.smtpPassword || '',
     };
   } catch {
@@ -52,23 +61,13 @@ export function getEffectiveSettings(): PlatformSettings {
   }
 }
 
-export function getGoogleOAuthConfig(fallbackOrigin?: string) {
-  const s = getEffectiveSettings();
-  const baseUrl = (s.publicAppUrl || fallbackOrigin || 'http://localhost:3000').replace(/\/$/, '');
-  const redirectUri = `${baseUrl}/api/auth/google/callback`;
-  const configured = Boolean(s.googleOAuthEnabled && s.googleClientId && s.googleClientSecret);
-  return {
-    configured,
-    enabled: s.googleOAuthEnabled,
-    clientId: s.googleClientId,
-    clientSecret: s.googleClientSecret,
-    redirectUri,
-    baseUrl,
-  };
-}
-
 export function getPublicPlatformConfig() {
   const s = getEffectiveSettings();
+  const url = (s.supabaseUrl || process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const anonKey = (s.supabaseAnonKey || process.env.SUPABASE_ANON_KEY || '').trim();
+  const configured = Boolean(s.supabaseEnabled && url && anonKey);
+  const baseUrl = (s.publicAppUrl || 'http://localhost:3000').replace(/\/+$/, '');
+
   return {
     siteName: s.siteName || 'Devzard',
     rootDomain: s.rootDomain || ROOT_DOMAIN || 'devzard.online',
@@ -79,43 +78,62 @@ export function getPublicPlatformConfig() {
     maintenanceMessage: s.maintenanceMessage || '',
     globalBannerEnabled: Boolean(s.globalBannerEnabled && s.globalBannerText.trim()),
     globalBannerText: s.globalBannerText || '',
-    googleEnabled: Boolean(s.googleOAuthEnabled && s.googleClientId && s.googleClientSecret),
+    authProviders: {
+      configured,
+      google: configured && Boolean(s.supabaseGoogleEnabled),
+      github: configured && Boolean(s.supabaseGitHubEnabled),
+      emailPassword: configured && Boolean(s.supabaseEmailPasswordEnabled),
+      emailOtp: configured && Boolean(s.supabaseEmailOtpEnabled),
+      signup: configured && Boolean(s.supabaseEmailSignupEnabled && s.registrationEnabled),
+      redirectUri: `${baseUrl}/api/auth/callback`,
+    },
   };
+}
+
+function maskSecret(value: string): string {
+  if (!value) return '';
+  if (value.length <= 4) return '••••';
+  return `••••${value.slice(-4)}`;
 }
 
 export function getAdminSettingsView() {
   const s = getEffectiveSettings();
   const db = readDb();
-  const baseUrl = (s.publicAppUrl || 'http://localhost:3000').replace(/\/$/, '');
+  const baseUrl = (s.publicAppUrl || 'http://localhost:3000').replace(/\/+$/, '');
+  const supabaseConfigured = Boolean(s.supabaseEnabled && s.supabaseUrl && s.supabaseAnonKey);
+
   return {
     settings: {
       ...s,
-      // Never return plaintext secrets back to client
-      googleClientSecret: '',
+      // Never return plaintext secrets back to the client
+      supabaseAnonKey: '',
+      supabaseServiceRoleKey: '',
       smtpPassword: '',
-      hasGoogleClientSecret: Boolean(s.googleClientSecret),
-      googleClientSecretPreview: s.googleClientSecret
-        ? `••••${s.googleClientSecret.slice(-4)}`
-        : '',
+      hasSupabaseAnonKey: Boolean(s.supabaseAnonKey),
+      supabaseAnonKeyPreview: maskSecret(s.supabaseAnonKey),
+      hasSupabaseServiceRoleKey: Boolean(s.supabaseServiceRoleKey),
+      supabaseServiceRoleKeyPreview: maskSecret(s.supabaseServiceRoleKey),
       hasSmtpPassword: Boolean(s.smtpPassword),
       smtpPasswordPreview: s.smtpPassword ? `••••${s.smtpPassword.slice(-4)}` : '',
     },
     computed: {
-      googleConfigured: Boolean(s.googleOAuthEnabled && s.googleClientId && s.googleClientSecret),
-      googleRedirectUri: `${baseUrl}/api/auth/google/callback`,
-      googleJavaScriptOrigin: baseUrl,
-      googleSource: db.settings?.googleClientId
+      supabaseConfigured,
+      supabaseSource: db.settings?.supabaseUrl
         ? 'admin_panel'
-        : process.env.GOOGLE_CLIENT_ID
+        : process.env.SUPABASE_URL
         ? 'env'
         : 'none',
+      supabaseRedirectUri: `${baseUrl}/api/auth/callback`,
+      supabaseSiteUrl: baseUrl,
+      googleProviderEnabled: Boolean(s.supabaseGoogleEnabled),
+      githubProviderEnabled: Boolean(s.supabaseGitHubEnabled),
       smtpConfigured: Boolean(s.smtpEnabled && s.smtpHost && s.smtpUser && s.smtpPassword),
       totalUsers: db.users.length,
       totalStores: db.stores.length,
       totalTemplates: db.templates.length,
       activeTemplates: db.templates.filter((t) => !t.isHidden).length,
       nodeVersion: process.version,
-      storageMode: 'Local JSON DB (./data/devzard.json)',
+      storageMode: 'Local JSON DB (./data/devzard.json) + Supabase Auth',
     },
   };
 }

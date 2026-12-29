@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getPublicPlatformConfig } from '@/lib/settings';
+import { getAuthProviderAvailability } from '@/lib/supabase';
 import { readDb } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -8,15 +9,17 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const user = getCurrentUser();
   const platformConfig = getPublicPlatformConfig();
-  const googleEnabled = platformConfig.googleEnabled;
+  const authProviders = getAuthProviderAvailability();
+
   if (!user) {
     return NextResponse.json({
       user: null,
-      googleEnabled,
+      authProviders,
       platformConfig,
       bookmarkedStoreIds: [],
       likedStoreIds: [],
       myStoreId: null,
+      myStoreSubdomain: null,
     });
   }
 
@@ -27,7 +30,7 @@ export async function GET() {
 
   return NextResponse.json({
     user,
-    googleEnabled,
+    authProviders,
     platformConfig,
     bookmarkedStoreIds,
     likedStoreIds,

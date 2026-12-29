@@ -1,0 +1,43 @@
+import { NextResponse } from 'next/server';
+import { getSupabaseConfig, supabaseOAuthAuthorizeUrl } from '@/lib/supabase';
+
+export const dynamic = 'force-dynamic';
+
+const ALLOWED = new Set(['google', 'github']);
+
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const provider = (url.searchParams.get('provider') || '').toLowerCase();
+
+  const cfg = getSupabaseConfig();
+  if (!cfg.configured) {
+    return NextResponse.redirect(new URL('/login?error=supabase_not_configured', req.url));
+  }
+  if (!ALLOWED.has(provider)) {
+    return NextResponse.redirect(new URL('/login?error=invalid_provider', req.url));
+  }
+  if (provider === 'google' && !cfg.googleEnabled) {
+    return NextResponse.redirect(new URL('/login?error=google_disabled', req.url));
+  }
+  if (provider === 'github' && !cfg.githubEnabled) {
+    return NextResponse.redirect(new URL('/login?error=github_disabled', req.url));
+  }
+
+  const authorizeUrl = supabaseOAuthAuthorizeUrl(provider as 'google' | 'github');
+  if (!authorizeUrl) {
+    return NextResponse.redirect(new URL('/login?error=supabase_not_configured', req.url));
+  }
+
+  const res = NextResponse.redirect(authorizeUrl);
+  const next = url.searchParams.get('next');
+  if (next && next.startsWith('/') && !next.startsWith('//')) {
+    res.cookies.set('devzard_auth_next', next, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.COOKIE_SECURE === 'true',
+      path: '/',
+      maxAge: 600,
+    });
+  }
+  return res;
+}

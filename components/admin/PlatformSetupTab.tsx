@@ -33,11 +33,19 @@ interface AdminSettingsPayload {
   maintenanceMessage: string;
   globalBannerEnabled: boolean;
   globalBannerText: string;
-  googleOAuthEnabled: boolean;
-  googleClientId: string;
-  googleClientSecret: string;
-  hasGoogleClientSecret?: boolean;
-  googleClientSecretPreview?: string;
+  supabaseEnabled: boolean;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  supabaseServiceRoleKey: string;
+  hasSupabaseAnonKey?: boolean;
+  supabaseAnonKeyPreview?: string;
+  hasSupabaseServiceRoleKey?: boolean;
+  supabaseServiceRoleKeyPreview?: string;
+  supabaseGoogleEnabled: boolean;
+  supabaseGitHubEnabled: boolean;
+  supabaseEmailPasswordEnabled: boolean;
+  supabaseEmailSignupEnabled: boolean;
+  supabaseEmailOtpEnabled: boolean;
   smtpEnabled: boolean;
   smtpHost: string;
   smtpPort: number;
@@ -51,10 +59,12 @@ interface AdminSettingsPayload {
 }
 
 interface ComputedInfo {
-  googleConfigured: boolean;
-  googleRedirectUri: string;
-  googleJavaScriptOrigin: string;
-  googleSource: string;
+  supabaseConfigured: boolean;
+  supabaseRedirectUri: string;
+  supabaseSiteUrl: string;
+  supabaseSource: string;
+  googleProviderEnabled: boolean;
+  githubProviderEnabled: boolean;
   smtpConfigured: boolean;
   totalUsers: number;
   totalStores: number;
@@ -74,10 +84,11 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [testingGoogle, setTestingGoogle] = useState(false);
+  const [testingSupabase, setTestingSupabase] = useState(false);
   const [checks, setChecks] = useState<DiagnosticCheck[] | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [showGoogleSecret, setShowGoogleSecret] = useState(false);
+  const [showAnonKey, setShowAnonKey] = useState(false);
+  const [showServiceRoleKey, setShowServiceRoleKey] = useState(false);
   const [showSmtpPass, setShowSmtpPass] = useState(false);
 
   const [form, setForm] = useState<AdminSettingsPayload | null>(null);
@@ -138,29 +149,41 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
     }
   };
 
-  const handleTestGoogle = async () => {
-    setTestingGoogle(true);
+  const handleTestSupabase = async () => {
+    setTestingSupabase(true);
     try {
-      const res = await fetch('/api/admin/settings/test-google', { method: 'POST' });
+      const res = await fetch('/api/admin/settings/test-supabase', { method: 'POST' });
       const data = await res.json();
       if (Array.isArray(data.checks)) {
         setChecks(data.checks);
         toast(
-          data.ok ? 'Google OAuth configuration looks good!' : 'Some Google OAuth items need attention.',
+          data.ok ? 'Supabase Auth configuration looks good!' : 'Some Supabase Auth items need attention.',
           data.ok ? 'success' : 'info'
         );
       }
     } finally {
-      setTestingGoogle(false);
+      setTestingSupabase(false);
     }
   };
 
-  const handleClearSecret = async (target: 'google' | 'smtp') => {
-    if (!confirm(target === 'google' ? 'Remove the saved Google Client Secret?' : 'Remove the saved SMTP password?')) return;
+  const handleClearSecret = async (target: 'supabaseAnon' | 'supabaseService' | 'smtp') => {
+    const message =
+      target === 'supabaseAnon'
+        ? 'Remove the saved Supabase Anon Key?'
+        : target === 'supabaseService'
+        ? 'Remove the saved Supabase Service Role Key?'
+        : 'Remove the saved SMTP password?';
+    if (!confirm(message)) return;
+    const payload =
+      target === 'supabaseAnon'
+        ? { clearSupabaseAnonKey: true }
+        : target === 'supabaseService'
+        ? { clearSupabaseServiceRoleKey: true }
+        : { clearSmtpPassword: true };
     const res = await fetch('/api/admin/settings', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(target === 'google' ? { clearGoogleClientSecret: true } : { clearSmtpPassword: true }),
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (res.ok) {
@@ -217,10 +240,10 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
-            label: 'Google OAuth',
-            ok: computed.googleConfigured,
-            value: computed.googleConfigured ? 'Connected' : 'Setup Needed',
-            sub: `Source: ${computed.googleSource === 'admin_panel' ? 'Admin Panel' : computed.googleSource === 'env' ? '.env' : 'Not set'}`,
+            label: 'Supabase Auth',
+            ok: computed.supabaseConfigured,
+            value: computed.supabaseConfigured ? 'Connected' : 'Setup Needed',
+            sub: `Source: ${computed.supabaseSource === 'admin_panel' ? 'Admin Panel' : computed.supabaseSource === 'env' ? '.env' : 'Not set'}`,
           },
           {
             label: 'User Sign-Ups',
@@ -261,7 +284,7 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
         <div>
           <h2 className="text-lg font-extrabold text-dz-text">Platform Setup &amp; Integrations</h2>
           <p className="text-xs text-dz-muted">
-            Configure Google OAuth, domain URLs, platform rules, announcement banners, and SMTP directly from the website — no code editing required.
+            Configure Supabase Auth (Google, GitHub, email &amp; OTP), domain URLs, platform rules, announcement banners, and SMTP directly from the website — no code editing required.
           </p>
         </div>
         <button type="submit" disabled={saving} className="btn-primary text-xs">
@@ -270,60 +293,58 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
         </button>
       </div>
 
-      {/* 1. Google OAuth 2.0 Setup */}
+      {/* 1. Supabase Authentication (Google / GitHub / Email + OTP) */}
       <section className="card-surface space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-dz-border pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-dz-border bg-dz-elevated">
-              <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-              </svg>
+              <ShieldCheck className="h-5 w-5 text-emerald-500" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-dz-text">Google OAuth 2.0 Sign-In / Sign-Up</h3>
+              <h3 className="text-base font-extrabold text-dz-text">
+                Supabase Auth — Google, GitHub, Email &amp; OTP
+              </h3>
               <p className="text-xs text-dz-muted">
-                Enter your Google Cloud Console OAuth credentials here to activate Google login immediately.
+                Connect your Supabase project to enable Google sign-in, GitHub sign-in, email sign-up and email
+                verification codes.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <a
-              href="https://console.cloud.google.com/apis/credentials"
+              href="https://supabase.com/dashboard"
               target="_blank"
               rel="noopener noreferrer"
               className="btn-secondary py-1.5 text-xs"
             >
-              Google Console <ExternalLink className="h-3.5 w-3.5" />
+              Supabase Dashboard <ExternalLink className="h-3.5 w-3.5" />
             </a>
             <button
               type="button"
-              onClick={handleTestGoogle}
-              disabled={testingGoogle}
+              onClick={handleTestSupabase}
+              disabled={testingSupabase}
               className="btn-secondary py-1.5 text-xs"
             >
-              {testingGoogle ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              {testingSupabase ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
               Verify Setup
             </button>
           </div>
         </div>
 
         <Toggle
-          checked={form.googleOAuthEnabled}
-          onChange={(v) => setForm({ ...form, googleOAuthEnabled: v })}
-          label="Enable Google Sign-In & Sign-Up"
-          desc="Shows an active Google button on /login and /register when Client ID and Secret are saved."
+          checked={form.supabaseEnabled}
+          onChange={(v) => setForm({ ...form, supabaseEnabled: v })}
+          label="Enable Supabase Authentication"
+          desc="Master switch for Google, GitHub, email password, email OTP sign-up and verified email changes."
         />
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-dz-muted">Google Client ID</label>
+            <label className="mb-1 block text-xs font-semibold text-dz-muted">Supabase Project URL</label>
             <input
-              value={form.googleClientId}
-              onChange={(e) => setForm({ ...form, googleClientId: e.target.value })}
-              placeholder="1234567890-xxxxx.apps.googleusercontent.com"
+              value={form.supabaseUrl}
+              onChange={(e) => setForm({ ...form, supabaseUrl: e.target.value })}
+              placeholder="https://xxxxxxxxxxxx.supabase.co"
               className="input-field font-mono text-xs"
             />
           </div>
@@ -331,15 +352,15 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
           <div>
             <div className="mb-1 flex items-center justify-between">
               <label className="text-xs font-semibold text-dz-muted">
-                Google Client Secret{' '}
-                {form.hasGoogleClientSecret && (
-                  <span className="font-mono text-emerald-500">({form.googleClientSecretPreview} saved)</span>
+                Anon / Publishable Key{' '}
+                {form.hasSupabaseAnonKey && (
+                  <span className="font-mono text-emerald-500">({form.supabaseAnonKeyPreview} saved)</span>
                 )}
               </label>
-              {form.hasGoogleClientSecret && (
+              {form.hasSupabaseAnonKey && (
                 <button
                   type="button"
-                  onClick={() => handleClearSecret('google')}
+                  onClick={() => handleClearSecret('supabaseAnon')}
                   className="text-[11px] font-semibold text-rose-500 hover:underline"
                 >
                   Clear saved
@@ -348,52 +369,137 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
             </div>
             <div className="relative">
               <input
-                type={showGoogleSecret ? 'text' : 'password'}
-                value={form.googleClientSecret}
-                onChange={(e) => setForm({ ...form, googleClientSecret: e.target.value })}
-                placeholder={form.hasGoogleClientSecret ? 'Leave blank to keep saved secret' : 'GOCSPX-...'}
+                type={showAnonKey ? 'text' : 'password'}
+                value={form.supabaseAnonKey}
+                onChange={(e) => setForm({ ...form, supabaseAnonKey: e.target.value })}
+                placeholder={form.hasSupabaseAnonKey ? 'Leave blank to keep saved key' : 'sb_publishable_...'}
                 className="input-field pr-10 font-mono text-xs"
               />
               <button
                 type="button"
-                onClick={() => setShowGoogleSecret((s) => !s)}
+                onClick={() => setShowAnonKey((s) => !s)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-dz-muted hover:text-dz-text"
-                aria-label="Toggle secret visibility"
+                aria-label="Toggle key visibility"
               >
-                {showGoogleSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showAnonKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
         </div>
 
+        <div>
+          <div className="mb-1 flex items-center justify-between">
+            <label className="text-xs font-semibold text-dz-muted">
+              Service Role Key (optional){' '}
+              {form.hasSupabaseServiceRoleKey && (
+                <span className="font-mono text-emerald-500">({form.supabaseServiceRoleKeyPreview} saved)</span>
+              )}
+            </label>
+            {form.hasSupabaseServiceRoleKey && (
+              <button
+                type="button"
+                onClick={() => handleClearSecret('supabaseService')}
+                className="text-[11px] font-semibold text-rose-500 hover:underline"
+              >
+                Clear saved
+              </button>
+            )}
+          </div>
+          <div className="relative">
+            <input
+              type={showServiceRoleKey ? 'text' : 'password'}
+              value={form.supabaseServiceRoleKey}
+              onChange={(e) => setForm({ ...form, supabaseServiceRoleKey: e.target.value })}
+              placeholder={form.hasSupabaseServiceRoleKey ? 'Leave blank to keep saved key' : 'sb_secret_...'}
+              className="input-field pr-10 font-mono text-xs"
+            />
+            <button
+              type="button"
+              onClick={() => setShowServiceRoleKey((s) => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-dz-muted hover:text-dz-text"
+              aria-label="Toggle key visibility"
+            >
+              {showServiceRoleKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <Toggle
+            checked={form.supabaseGoogleEnabled}
+            onChange={(v) => setForm({ ...form, supabaseGoogleEnabled: v })}
+            label="Google Sign-In"
+            desc="Shows a Google button on /login and /register."
+          />
+          <Toggle
+            checked={form.supabaseGitHubEnabled}
+            onChange={(v) => setForm({ ...form, supabaseGitHubEnabled: v })}
+            label="GitHub Sign-In"
+            desc="Shows a GitHub button on /login and /register."
+          />
+          <Toggle
+            checked={form.supabaseEmailPasswordEnabled}
+            onChange={(v) => setForm({ ...form, supabaseEmailPasswordEnabled: v })}
+            label="Email & Password"
+            desc="Lets visitors log in with an email address and password."
+          />
+          <Toggle
+            checked={form.supabaseEmailSignupEnabled}
+            onChange={(v) => setForm({ ...form, supabaseEmailSignupEnabled: v })}
+            label="Email Sign-Up"
+            desc="Allows brand-new accounts to be created with an email address."
+          />
+          <Toggle
+            checked={form.supabaseEmailOtpEnabled}
+            onChange={(v) => setForm({ ...form, supabaseEmailOtpEnabled: v })}
+            label="Email OTP Verification"
+            desc="Sign-up and account email changes require a 6-digit code emailed to the user."
+          />
+        </div>
+
+        <div className="rounded-xl border border-dz-border bg-dz-elevated/60 p-4 text-[11px] leading-relaxed text-dz-muted">
+          <p className="font-bold text-dz-text">One-time Supabase dashboard steps</p>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-4">
+            <li>
+              Authentication → URL Configuration: set <b>Site URL</b> to{' '}
+              <code className="font-mono text-dz-text">{computed.supabaseSiteUrl}</code> and add the redirect URL below to
+              the allow list.
+            </li>
+            <li>
+              Authentication → Providers: enable <b>Google</b> and/or <b>GitHub</b> and paste the OAuth client credentials
+              you created with those providers.
+            </li>
+            <li>
+              Authentication → Email Templates: to send numeric OTP codes instead of magic links, disable{' '}
+              <b>Magic Link</b> for email (OTP is used automatically once magic links are off).
+            </li>
+          </ol>
+        </div>
+
         {/* Auto-generated Callback URLs */}
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-xl border border-dz-border bg-dz-elevated p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-dz-dim">
-              Authorized JavaScript Origin
-            </p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-dz-dim">Supabase Site URL</p>
             <div className="mt-1.5 flex items-center justify-between gap-2">
-              <code className="truncate font-mono text-xs text-dz-text">{computed.googleJavaScriptOrigin}</code>
+              <code className="truncate font-mono text-xs text-dz-text">{computed.supabaseSiteUrl}</code>
               <button
                 type="button"
-                onClick={() => copyText('origin', computed.googleJavaScriptOrigin)}
+                onClick={() => copyText('site', computed.supabaseSiteUrl)}
                 className="btn-secondary shrink-0 px-2.5 py-1 text-[11px]"
               >
-                {copiedKey === 'origin' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedKey === 'site' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
                 Copy
               </button>
             </div>
           </div>
 
           <div className="rounded-xl border border-dz-border bg-dz-elevated p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-dz-dim">
-              Authorized Redirect URI
-            </p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-dz-dim">Redirect URL Allow List</p>
             <div className="mt-1.5 flex items-center justify-between gap-2">
-              <code className="truncate font-mono text-xs text-dz-text">{computed.googleRedirectUri}</code>
+              <code className="truncate font-mono text-xs text-dz-text">{computed.supabaseRedirectUri}</code>
               <button
                 type="button"
-                onClick={() => copyText('redirect', computed.googleRedirectUri)}
+                onClick={() => copyText('redirect', computed.supabaseRedirectUri)}
                 className="btn-secondary shrink-0 px-2.5 py-1 text-[11px]"
               >
                 {copiedKey === 'redirect' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
@@ -405,7 +511,7 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
 
         {checks && (
           <div className="space-y-2 rounded-xl border border-dz-border bg-dz-elevated/60 p-4">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-dz-text">Google OAuth Diagnostic Checks</p>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-dz-text">Supabase Auth Diagnostic Checks</p>
             {checks.map((c) => (
               <div key={c.label} className="flex items-start gap-2 text-xs">
                 {c.ok ? (

@@ -16,6 +16,9 @@ import {
   ShieldCheck,
   Globe,
   Palette,
+  Mail,
+  KeyRound,
+  AlertCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -24,7 +27,7 @@ import { StoreCard } from '@/components/StoreCard';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
-import { ROOT_DOMAIN } from '@/lib/constants';
+import { ROOT_DOMAIN, providerLabel } from '@/lib/constants';
 import type { StoreWithMeta } from '@/lib/types';
 
 type Tab = 'profile' | 'appearance' | 'security' | 'merchant' | 'saved';
@@ -42,6 +45,15 @@ export default function AccountPage() {
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // Email-change OTP flow
+  const [emailChangeState, setEmailChangeState] = useState<
+    'idle' | 'requesting' | 'pending' | 'verifying'
+  >('idle');
+  const [emailChangeTarget, setEmailChangeTarget] = useState('');
+  const [emailOtp, setEmailOtp] = useState('');
+  const [emailChangeError, setEmailChangeError] = useState('');
+  const [emailOtpBusy, setEmailOtpBusy] = useState(false);
 
   // Password fields
   const [currentPassword, setCurrentPassword] = useState('');
@@ -69,6 +81,10 @@ export default function AccountPage() {
       setEmail(user.email || '');
       setBio(user.bio || '');
       setAvatarUrl(user.avatarUrl || '');
+      setEmailChangeTarget('');
+      setEmailOtp('');
+      setEmailChangeError('');
+      setEmailChangeState('idle');
     }
   }, [user]);
 
@@ -91,10 +107,11 @@ export default function AccountPage() {
     e.preventDefault();
     setSavingProfile(true);
     try {
+      // Email is managed through the verified OTP flow below — never save it directly.
       const res = await fetch('/api/account', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, bio, avatarUrl }),
+        body: JSON.stringify({ username, bio, avatarUrl }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -106,6 +123,58 @@ export default function AccountPage() {
       toast('Profile updated successfully!', 'success');
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  // ── Verified email change (OTP) ──────────────────────────────────────────
+  const requestEmailCode = async () => {
+    setEmailChangeError('');
+    setEmailChangeState('requesting');
+    try {
+      const res = await fetch('/api/account/email/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newEmail: emailChangeTarget }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEmailChangeError(data.error || 'Could not send the verification email.');
+        setEmailChangeState('idle');
+        return;
+      }
+      setEmailChangeState('pending');
+      toast(data.message || 'Verification code sent.', 'info');
+    } catch {
+      setEmailChangeError('Network error. Please try again.');
+      setEmailChangeState('idle');
+    }
+  };
+
+  const confirmEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailChangeError('');
+    setEmailOtpBusy(true);
+    try {
+      const res = await fetch('/api/account/email/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newEmail: emailChangeTarget, token: emailOtp }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEmailChangeError(data.error || 'That verification code is invalid or has expired.');
+        return;
+      }
+      await refreshAuth();
+      setEmail('');
+      setEmailChangeTarget('');
+      setEmailOtp('');
+      setEmailChangeState('idle');
+      toast(data.message || 'Your email address has been updated.', 'success');
+    } catch {
+      setEmailChangeError('Network error. Please try again.');
+    } finally {
+      setEmailOtpBusy(false);
     }
   };
 
@@ -197,7 +266,7 @@ export default function AccountPage() {
                   </span>
                 )}
                 <span className="rounded-full border border-dz-border bg-dz-elevated px-2 py-0.5 text-[10px] font-semibold uppercase text-dz-muted">
-                  {user.authProvider}
+                  {providerLabel(user.authProvider)}
                 </span>
               </div>
               <p className="text-sm text-dz-muted">{user.email}</p>
@@ -279,14 +348,30 @@ export default function AccountPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-dz-muted">Email Address</label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="input-field"
-                  />
+                  <label className="mb-1.5 block text-xs font-semibold text-dz-muted">Current Email Address</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="email"
+                      readOnly
+                      value={email}
+                      className="input-field font-mono text-sm text-dz-muted"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmailChangeTarget('');
+                        setEmailOtp('');
+                        setEmailChangeError('');
+                        setEmailChangeState('idle');
+                      }}
+                      className="btn-secondary shrink-0 text-xs"
+                    >
+                      <Mail className="h-3.5 w-3.5" /> Change
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-dz-muted">
+                    Email changes require a verification code sent to the new address.
+                  </p>
                 </div>
               </div>
 
@@ -308,6 +393,131 @@ export default function AccountPage() {
                 </button>
               </div>
             </form>
+
+            {/* Change Email Address (verified with OTP) */}
+            {emailChangeState !== 'idle' && (
+              <div className="card-surface space-y-4 p-6">
+                <div className="flex items-start gap-2">
+                  <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" />
+                  <div>
+                    <h3 className="text-base font-extrabold text-dz-text">Verify Your New Email Address</h3>
+                    <p className="text-xs text-dz-muted">
+                      We sent a 6-digit verification code to the address you entered. It expires in 15 minutes.
+                    </p>
+                  </div>
+                </div>
+
+                {emailChangeError && (
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-500">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{emailChangeError}</span>
+                  </div>
+                )}
+
+                {emailChangeState === 'pending' && (
+                  <form onSubmit={confirmEmailChange} className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold text-dz-muted">New Email Address</label>
+                        <input
+                          type="email"
+                          readOnly
+                          value={emailChangeTarget}
+                          className="input-field font-mono text-sm text-dz-muted"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold text-dz-muted">
+                          6-Digit Verification Code
+                        </label>
+                        <input
+                          required
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          value={emailOtp}
+                          onChange={(e) => setEmailOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 8))}
+                          placeholder="123456"
+                          className="input-field text-center font-mono text-lg tracking-[0.4em]"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmailChangeState('idle');
+                          setEmailChangeTarget('');
+                          setEmailOtp('');
+                          setEmailChangeError('');
+                        }}
+                        className="btn-secondary text-xs"
+                      >
+                        Cancel
+                      </button>
+                      <button type="submit" disabled={emailOtpBusy} className="btn-primary">
+                        {emailOtpBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                        Verify &amp; Update Email
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {emailChangeState === 'requesting' && (
+                  <div className="flex items-center gap-2 text-xs font-medium text-dz-muted">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Sending verification code...
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Email change entry card when idle */}
+            <div className="card-surface space-y-4 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" />
+                  <div>
+                    <h3 className="text-base font-extrabold text-dz-text">Change Email Address</h3>
+                    <p className="text-xs text-dz-muted">
+                      Update the email address on your account. A verification code is emailed to the new address
+                      before the change takes effect.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={requestEmailCode}
+                  disabled={emailChangeState !== 'idle'}
+                  className="btn-secondary shrink-0 text-xs"
+                >
+                  {emailChangeState === 'idle' ? 'Start Change' : <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                </button>
+              </div>
+
+              {emailChangeState === 'idle' && (
+                <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-dz-muted">New Email Address</label>
+                    <input
+                      type="email"
+                      value={emailChangeTarget}
+                      onChange={(e) => setEmailChangeTarget(e.target.value)}
+                      placeholder="new@example.com"
+                      className="input-field"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <button
+                      type="button"
+                      onClick={requestEmailCode}
+                      disabled={!emailChangeTarget.trim() || emailChangeState !== 'idle'}
+                      className="btn-primary whitespace-nowrap text-xs"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" /> Send Code
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Quick Theme Switcher also visible right inside Profile Settings */}
             <div className="card-surface space-y-4 p-6">
@@ -359,6 +569,12 @@ export default function AccountPage() {
                   className="input-field max-w-md"
                   placeholder="Enter your current password"
                 />
+              </div>
+            )}
+            {user.authProvider !== 'local' && (
+              <div className="rounded-xl border border-dz-border bg-dz-elevated p-3 text-xs text-dz-muted">
+                This account signs in through {providerLabel(user.authProvider)}. Password changes are handled by the
+                provider — you can set a local password only by logging in with email + password first.
               </div>
             )}
 

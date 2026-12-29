@@ -9,7 +9,7 @@ Devzard is a self-hosted multi-tenant e-commerce platform built with **Next.js 1
 ## Features
 
 - **Explore Dashboard (`/`)** — Browse hosted stores, search, filter by category, sort by Trending / Most Liked / Most Bookmarked / Most Viewed / Newest, Featured spotlight, like & bookmark stores, and see active Devzard ads.
-- **Authentication (`/register`, `/login`)** — Email + password + repeat password registration, email + password login, scrypt password hashing with per-user random salt, secure `HttpOnly` sessions, and ready-to-use **Google Sign-In / Sign-Up** OAuth 2.0 routes.
+- **Authentication (`/register`, `/login`)** — Supabase-backed **Google sign-in, GitHub sign-in**, and **email sign-up / sign-in with OTP verification** (a 6-digit code emailed to the user for email sign-up and for changing the account email), with a local email/password fallback for the seeded demo accounts. Secure `HttpOnly` sessions, scrypt password hashing.
 - **Account Management (`/account`)** — Edit username, email, bio, and profile picture (upload or URL); change password; switch platform theme (**White, Silver, Black, OLED**); view bookmarked & liked stores; one-click **Become a Merchant** free upgrade.
 - **Templates Gallery (`/templates`) & Template Maker Guide (`/template-maker` / [`TEMPLATE_MAKER.md`](./TEMPLATE_MAKER.md))** — Preview and launch dynamic templates (built-in **Bewelz E-commerce**, **Minimal Luxe**, **Tech Nova Grid**, plus any admin-uploaded preset or custom HTML/CSS templates). Full developer guide with placeholders reference, downloadable starter HTML/JSON files, and security checklist.
 - **Private Merchant Admin Dashboard (`/merchant`)** — Strictly restricted to the store owner (or Devzard admin):
@@ -193,39 +193,36 @@ Look at `middleware.ts`:
 
 ---
 
-## 4. How to Connect Google for Google Sign-In & Sign-Up
+## 4. How to Connect Supabase Auth (Google, GitHub, Email + OTP)
 
-Devzard already includes the complete OAuth 2.0 backend routes:
-- `GET /api/auth/google` — redirects to Google consent screen
-- `GET /api/auth/google/callback` — verifies state token, exchanges code, creates or logs in user, sets session cookie
+Devzard uses Supabase Auth for all sign-in, sign-up and email verification. The complete backend routes are included:
+- `GET /api/auth/oauth?provider=google|github` — redirects to Supabase for the chosen provider
+- `GET /api/auth/callback` — exchanges the OAuth code, mirrors the Supabase identity into Devzard, sets the session cookie
+- `POST /api/auth/otp/send` / `POST /api/auth/otp/verify` — email-code sign-in and email sign-up verification
+- `POST /api/account/email/send-otp` / `POST /api/account/email/verify-otp` — verified email changes
 
 Follow these steps to turn it on:
 
-1. Open the **[Google Cloud Console](https://console.cloud.google.com/)**.
-2. Create a new project (e.g., **Devzard**).
-3. Go to **APIs & Services → OAuth consent screen**:
-   - Select **External** → click **Create**.
-   - App name: `Devzard`
-   - Support email & Developer contact email: your email.
-   - Save & continue (scopes: `openid`, `email`, `profile`).
-   - While in *Testing* mode, add your test Gmail addresses under **Test users** (click **Publish App** when ready for everyone).
-4. Go to **APIs & Services → Credentials → + Create Credentials → OAuth client ID**:
-   - Application type: **Web application**
-   - Name: `Devzard Web`
-   - **Authorized JavaScript origins:**
-     - Local: `http://localhost:3000`
-     - Production: `https://devzard.online`
-   - **Authorized redirect URIs:**
-     - Local: `http://localhost:3000/api/auth/google/callback`
-     - Production: `https://devzard.online/api/auth/google/callback`
-5. Click **Create** and copy the **Client ID** and **Client Secret**.
-6. Add them to your `.env` (or `.env.local`):
+1. Create a project at **[supabase.com/dashboard](https://supabase.com/dashboard)**.
+2. Go to **Project Settings → API** and copy:
+   - **Project URL** (e.g. `https://your-ref.supabase.co`)
+   - **anon** / publishable key
+   - **service_role** key (optional)
+3. **Authentication → URL Configuration:**
+   - **Site URL:** your public Devzard URL (local: `http://localhost:3000`)
+   - **Redirect URLs:** `http://localhost:3000/api/auth/callback` and `https://devzard.online/api/auth/callback`
+4. **Authentication → Providers:** enable **Google** and/or **GitHub**, then create OAuth apps with those providers and paste the client ID/secret (Google: Google Cloud Console OAuth client as a *Web application*; GitHub: GitHub OAuth App with `http://localhost:3000/api/auth/callback` and the production callback as the authorization callback URL).
+5. **Authentication → Email:** disable **Magic Link** so a numeric OTP code is emailed for email sign-up and email changes.
+6. Add the credentials to your `.env` (or `.env.local`):
    ```env
-   GOOGLE_CLIENT_ID=1234567890-abcdefg.apps.googleusercontent.com
-   GOOGLE_CLIENT_SECRET=GOCSPX-your-secret-here
+   SUPABASE_URL=https://your-ref.supabase.co
+   SUPABASE_ANON_KEY=your_anon_publishable_key
+   SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
    NEXT_PUBLIC_APP_URL=https://devzard.online
    ```
-7. Restart Devzard (`pm2 restart devzard` or `docker compose restart`). The **"Setup Needed"** badge disappears automatically and Google Sign-In & Sign-Up go live!
+7. **Or skip step 6**: open **Admin Panel → Platform Setup → Supabase Auth** and paste the URL + keys — changes apply live, no restart needed. Click **Verify Setup** to run diagnostics.
+
+The **"Setup Needed"** badge disappears automatically and Google, GitHub, and email-with-OTP sign-in / sign-up go live. Demo (local password) accounts keep working for the seeded admin and merchant accounts.
 
 ---
 
@@ -251,8 +248,8 @@ Everything Devzard stores (users, sessions, stores, products, orders, bookmarks,
 ```
 ├── app/
 │   ├── page.tsx                 # Explore Dashboard (stores, filters, ads, bookmark/like)
-│   ├── login/page.tsx           # Email/Password + Google Sign-In
-│   ├── register/page.tsx        # Email + Password + Repeat Password + Google Sign-Up
+│   ├── login/page.tsx           # Email/Password/OTP + Google & GitHub Sign-In
+│   ├── register/page.tsx        # Email/Password/OTP Sign-Up + Google & GitHub Sign-Up
 │   ├── account/page.tsx         # Profile pic, username, email, password, Become Merchant, Saved
 │   ├── templates/page.tsx       # Bewelz & starter templates gallery
 │   ├── merchant/page.tsx        # PRIVATE Merchant Admin Dashboard & Live Split-Screen Editor
