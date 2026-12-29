@@ -68,6 +68,14 @@ export default function RegisterPage() {
       if (data.status === 'verification_required') {
         setVerifyMode(true);
         setNotice(data.message || 'Check your inbox for the verification code.');
+        // /signup only sends a confirmation *link*, not a code. Send an OTP code
+        // now (shouldCreateUser:false -> Supabase type "email") so the user can
+        // verify immediately without hunting for a resend button.
+        fetch('/api/auth/otp/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, shouldCreateUser: false }),
+        }).catch(() => {});
         return;
       }
       await refreshAuth();
@@ -112,7 +120,7 @@ export default function RegisterPage() {
       const res = await fetch('/api/auth/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, token: otp, type: 'signup' }),
+        body: JSON.stringify({ email, token: otp, type: 'email' }),
       });
       const data = await res.json();
       if (!res.ok) {
