@@ -453,7 +453,7 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
             checked={form.supabaseEmailOtpEnabled}
             onChange={(v) => setForm({ ...form, supabaseEmailOtpEnabled: v })}
             label="Email OTP Verification"
-            desc="Sign-up and account email changes require a 6-digit code emailed to the user."
+            desc="Sign-up and account email changes require a verification code emailed to the user."
           />
         </div>
 

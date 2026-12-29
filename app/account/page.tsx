@@ -402,7 +402,7 @@ export default function AccountPage() {
                   <div>
                     <h3 className="text-base font-extrabold text-dz-text">Verify Your New Email Address</h3>
                     <p className="text-xs text-dz-muted">
-                      We sent a 6-digit verification code to the address you entered. It expires in 15 minutes.
+                      We sent a verification code to the address you entered. It expires in 15 minutes.
                     </p>
                   </div>
                 </div>
@@ -428,7 +428,7 @@ export default function AccountPage() {
                       </div>
                       <div>
                         <label className="mb-1.5 block text-xs font-semibold text-dz-muted">
-                          6-Digit Verification Code
+                          Verification Code
                         </label>
                         <input
                           required

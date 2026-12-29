@@ -252,7 +252,7 @@ function LoginFormContent() {
                   <form onSubmit={handleVerifyOtp} className="space-y-4">
                     <div>
                       <label className="mb-1.5 block text-xs font-semibold text-dz-muted">
-                        6-Digit Verification Code
+                        Verification Code
                       </label>
                       <input
                         required

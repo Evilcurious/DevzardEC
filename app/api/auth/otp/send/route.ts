@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       email,
-      message: `We sent a 6-digit verification code to ${email}. It expires in 15 minutes.`,
+      message: `We sent a verification code to ${email}. It expires in 15 minutes.`,
     });
   } catch (err) {
     console.error('OTP send error:', err);
