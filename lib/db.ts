@@ -108,12 +108,37 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
   if (hadRemoved) {
     db.templates = db.templates.filter((t) => t.id !== 'bewelz' && t.id !== 'techgrid');
   }
+  // Purge the 11 Atelier-family built-in templates that were reverted, keeping
+  // only the original Dijla + Minimal. Also drop their demo stores + products.
+  const REMOVED_TEMPLATE_IDS = [
+    'noir', 'velvet', 'sahara', 'pulse', 'bloom', 'orbit',
+    'terra', 'golden', 'wave', 'mono', 'imperial',
+  ];
+  const REMOVED_DEMO_SUBDOMAINS = new Set([
+    'noir-atelier', 'velvet-rose', 'sahara-sand', 'pulse-tech', 'bloom-market',
+    'orbit-digital', 'terra-home', 'golden-hour', 'wave-athletics', 'mono-studio',
+    'imperial-court',
+  ]);
+  if (db.templates.some((t) => REMOVED_TEMPLATE_IDS.includes(t.id))) {
+    db.templates = db.templates.filter((t) => !REMOVED_TEMPLATE_IDS.includes(t.id));
+  }
   const dijlaSeed = TEMPLATES.find((t) => t.id === 'dijla');
   if (dijlaSeed && !db.templates.some((t) => t.id === 'dijla')) {
     db.templates.unshift({ ...dijlaSeed });
   }
+  const removedStoreIds = new Set(
+    db.stores
+      .filter((s) => REMOVED_DEMO_SUBDOMAINS.has(s.subdomain.toLowerCase()))
+      .map((s) => s.id)
+  );
+  db.stores = db.stores.filter((s) => !removedStoreIds.has(s.id));
+  db.products = db.products.filter((p) => !removedStoreIds.has(p.storeId));
   for (const st of db.stores) {
-    if (st.template === 'bewelz' || st.template === 'techgrid') {
+    if (
+      st.template === 'bewelz' ||
+      st.template === 'techgrid' ||
+      REMOVED_TEMPLATE_IDS.includes(st.template)
+    ) {
       st.template = 'dijla';
     }
   }
