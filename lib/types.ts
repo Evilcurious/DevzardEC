@@ -14,7 +14,7 @@ export interface TemplateRecord {
   description: string;
   features: string[];
   kind: TemplateKind;
-  baseTemplate: 'dijla' | 'minimal' | 'noir' | 'atelier';
+  baseTemplate: 'dijla' | 'minimal';
   defaultThemeMode: ThemeMode;
   defaultThemeColor: string;
   defaultAccentColor: string;

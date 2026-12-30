@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { DatabaseSchema, SafeUser, User } from './types';
-import { buildSeedData, buildTemplateDemoStores } from './seed';
+import { buildSeedData } from './seed';
 import { TEMPLATES } from './templates';
 
 const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || './data');
@@ -111,36 +111,6 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
   const dijlaSeed = TEMPLATES.find((t) => t.id === 'dijla');
   if (dijlaSeed && !db.templates.some((t) => t.id === 'dijla')) {
     db.templates.unshift({ ...dijlaSeed });
-  }
-  // Backfill any newly added built-in templates (e.g. the Atelier family)
-  // that aren't already in the DB, without touching existing custom templates.
-  const existingIds = new Set(db.templates.map((t) => t.id));
-  for (const t of TEMPLATES) {
-    if (!existingIds.has(t.id)) {
-      db.templates.push({ ...t });
-      existingIds.add(t.id);
-    }
-  }
-  // Backfill demo stores for every built-in template that doesn't already have
-  // one, so the Templates Gallery "Live Demo" buttons work on existing DBs.
-  const demoNow = new Date().toISOString();
-  const { stores: demoStores, products: demoProducts } = buildTemplateDemoStores(
-    demoNow,
-    'user-demo-001'
-  );
-  const existingSubdomains = new Set(db.stores.map((s) => s.subdomain.toLowerCase()));
-  for (const ds of demoStores) {
-    if (!existingSubdomains.has(ds.subdomain.toLowerCase())) {
-      db.stores.push({ ...ds });
-      existingSubdomains.add(ds.subdomain.toLowerCase());
-    }
-  }
-  const existingProductIds = new Set(db.products.map((p) => p.id));
-  for (const dp of demoProducts) {
-    if (!existingProductIds.has(dp.id)) {
-      db.products.push({ ...dp });
-      existingProductIds.add(dp.id);
-    }
   }
   for (const st of db.stores) {
     if (st.template === 'bewelz' || st.template === 'techgrid') {

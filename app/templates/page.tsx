@@ -12,17 +12,6 @@ import type { TemplateRecord } from '@/lib/types';
 const DEMO_PREVIEW_LINKS: Record<string, string> = {
   dijla: '/store/dijla-market',
   minimal: '/store/homehaven',
-  noir: '/store/noir-atelier',
-  velvet: '/store/velvet-rose',
-  sahara: '/store/sahara-sand',
-  pulse: '/store/pulse-tech',
-  bloom: '/store/bloom-market',
-  orbit: '/store/orbit-digital',
-  terra: '/store/terra-home',
-  golden: '/store/golden-hour',
-  wave: '/store/wave-athletics',
-  mono: '/store/mono-studio',
-  imperial: '/store/imperial-court',
 };
 
 export default function TemplatesPage() {
@@ -54,11 +43,8 @@ export default function TemplatesPage() {
             Pick Your Store Template
           </h1>
           <p className="mt-3 text-base text-dz-muted">
-            Pick from <strong className="text-dz-text">13 built-in templates</strong> — from the flagship{' '}
-            <strong className="text-dz-text">Dijla Fresh Market</strong> to the{' '}
-            <strong className="text-dz-text">Atelier family</strong> (Velvet Rose, Sahara Sand, Pulse Tech, Bloom Market,
-            Orbit Digital, Terra Home, Golden Hour, Wave Athletics, Mono Studio, Imperial Court) — each with a live demo
-            and your private Merchant Admin Editor.
+            Launch instantly with our flagship <strong className="text-dz-text">Dijla Fresh Market</strong> template or{' '}
+            <strong className="text-dz-text">Minimal Luxe</strong> — complete with your private Merchant Admin Editor.
           </p>
           {user?.role === 'admin' && (
             <div className="mt-5">
