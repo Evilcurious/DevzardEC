@@ -70,17 +70,49 @@ export async function getAuthProviderAvailability(): Promise<AuthProviderAvailab
   };
 }
 
-export async function supabaseOAuthAuthorizeUrl(provider: SupabaseOAuthProvider): Promise<string | null> {
+/** RFC 7636 base64url (no padding, +/→-_). */
+function base64url(buf: Buffer): string {
+  return buf
+    .toString('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+}
+
+/**
+ * Generates an OAuth 2.0 PKCE (RFC 7636) code_verifier / code_challenge pair.
+ * Supabase issues a `code` to the app callback only when the authorize request
+ * carries a `code_challenge`; without PKCE it delivers tokens directly and the
+ * callback never receives a `code`. The verifier is stored in a cookie and sent
+ * back with the token exchange.
+ */
+export function generatePkcePair(): { codeVerifier: string; codeChallenge: string } {
+  const codeVerifier = base64url(crypto.randomBytes(32));
+  const codeChallenge = base64url(crypto.createHash('sha256').update(codeVerifier).digest());
+  return { codeVerifier, codeChallenge };
+}
+
+/**
+ * Builds the Supabase OAuth authorize URL for a provider with PKCE enabled.
+ * Returns the URL plus the code_verifier the caller must persist (as a cookie)
+ * so the callback can complete the PKCE exchange.
+ */
+export async function supabaseOAuthAuthorizeUrl(
+  provider: SupabaseOAuthProvider
+): Promise<{ authorizeUrl: string; codeVerifier: string } | null> {
   const c = await getSupabaseConfig();
   if (!c.configured) return null;
   const redirectTo = `${c.baseUrl}/api/auth/callback`;
+  const { codeVerifier, codeChallenge } = generatePkcePair();
   const params = new URLSearchParams({
     provider,
     redirect_to: redirectTo,
     skip_browser_redirect: 'true',
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256',
   });
   if (provider === 'google') params.set('scopes', 'openid email profile');
-  return `${c.url}/auth/v1/authorize?${params.toString()}`;
+  return { authorizeUrl: `${c.url}/auth/v1/authorize?${params.toString()}`, codeVerifier };
 }
 
 interface SupabaseResponse<T = Record<string, unknown>> {
@@ -423,29 +455,35 @@ export async function verifyEmailOtp(input: {
   return { error: lastError, code: 401 };
 }
 
-export async function exchangeOAuthCode(code: string): Promise<{
+/**
+ * Exchanges an OAuth authorization `code` for a Supabase session using the
+ * PKCE grant (grant_type=pkce). The code_verifier — generated when the
+ * authorize URL was built and persisted by the caller — must be sent back;
+ * without it Supabase rejects the exchange with `pkce_code_verifier_not_found`.
+ */
+export async function exchangeOAuthCode(
+  code: string,
+  codeVerifier?: string
+): Promise<{
   session?: SupabaseSession;
   error?: string;
 }> {
   const cfg = await getSupabaseConfig();
   if (!cfg.configured) return { error: 'Supabase Auth is not configured.' };
 
-  // OAuth 2.0 requires the token request to include the SAME redirect_uri used
-  // in the authorization request. Supabase sets that to its own callback
-  // (https://<ref>.supabase.co/auth/v1/callback); omitting it makes Supabase
-  // reject the exchange with an invalid_grant / redirect mismatch.
-  const redirectUri = `${cfg.url}/auth/v1/callback`;
+  const body: Record<string, unknown> = { auth_code: code };
+  if (codeVerifier) body.code_verifier = codeVerifier;
 
-  const res = await supabaseRequest(cfg, '/token?grant_type=authorization_code', {
+  const res = await supabaseRequest(cfg, '/token?grant_type=pkce', {
     method: 'POST',
-    body: { code, redirect_uri: redirectUri },
+    body,
   });
   if (!res.ok) {
     const msg =
       (res.data as { error_description?: string; msg?: string } | null)?.error_description ||
       (res.data as { msg?: string } | null)?.msg ||
       'Could not complete the sign-in. Please try again.';
-    console.error('Supabase OAuth code exchange failed:', res.status, msg);
+    console.error('Supabase OAuth PKCE code exchange failed:', res.status, msg);
     return { error: msg };
   }
   const session = normalizeSession(res.data as Record<string, unknown>);

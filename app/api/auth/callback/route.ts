@@ -23,8 +23,12 @@ export async function GET(req: Request) {
   if (error) return fail('oauth_failed');
   if (!code) return fail('oauth_no_code');
 
+  // PKCE: the code_verifier generated when the authorize URL was built is
+  // persisted in a cookie by the /api/auth/oauth route and required here.
+  const codeVerifier = cookies().get('devzard_pkce_verifier')?.value;
+
   try {
-    const result = await exchangeOAuthCode(code);
+    const result = await exchangeOAuthCode(code, codeVerifier);
     if (!result.session || !result.session.accessToken) {
       return fail('oauth_failed');
     }
@@ -66,6 +70,13 @@ export async function GET(req: Request) {
 
     const res = NextResponse.redirect(new URL(destination, req.url));
     attachSessionCookie(res, token);
+    res.cookies.set('devzard_pkce_verifier', '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isSecureRequest(),
+      path: '/',
+      maxAge: 0,
+    });
     res.cookies.set('devzard_auth_next', '', {
       httpOnly: true,
       sameSite: 'lax',

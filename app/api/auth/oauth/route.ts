@@ -24,12 +24,21 @@ export async function GET(req: Request) {
     return NextResponse.redirect(new URL('/login?error=github_disabled', req.url));
   }
 
-  const authorizeUrl = await supabaseOAuthAuthorizeUrl(provider as 'google' | 'github');
-  if (!authorizeUrl) {
+  const authorize = await supabaseOAuthAuthorizeUrl(provider as 'google' | 'github');
+  if (!authorize) {
     return NextResponse.redirect(new URL('/login?error=supabase_not_configured', req.url));
   }
 
-  const res = NextResponse.redirect(authorizeUrl);
+  const res = NextResponse.redirect(authorize.authorizeUrl);
+  // Persist the PKCE code_verifier so the callback route can complete the
+  // grant_type=pkce exchange. httpOnly + sameSite=lax + short TTL.
+  res.cookies.set('devzard_pkce_verifier', authorize.codeVerifier, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isSecureRequest(),
+    path: '/',
+    maxAge: 600,
+  });
   const next = url.searchParams.get('next');
   if (next && next.startsWith('/') && !next.startsWith('//')) {
     res.cookies.set('devzard_auth_next', next, {
