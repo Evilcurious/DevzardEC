@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Playfair Display SC", ui-serif, Georgia, serif;
+
+  /* Storefront */
+  --color-noir: #111111;
+  --color-umber: #332c1c;
+  --color-gold: #dc9a0e;
+  --color-bronze: #875a00;
+  --color-amber: #ffb74b;
+  --color-cream: #faf7f1;
+  --color-stone: #5e5a53;
+  --color-edge: #e6e3de;
+
+  /* Admin panel */
+  --color-navy: #061536;
+  --color-royal: #0b2a6b;
+  --color-blue: #1a46c2;
+  --color-bright: #2b63e8;
+  --color-ice: #f3f7fd;
+  --color-mist: #e6eef9;
+  --color-ink: #0a1224;
+  --color-muted: #5a6780;
+  --color-line: #d7e2f2;
+}
+
+@layer base {
+  body {
+    background: #ffffff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: #332c1c;
+    color: #ffffff;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* Joined "fi" and "fl" letters break the small-caps headings. */
+.font-display,
+.heading {
+  font-family: var(--font-display);
+  font-variant-ligatures: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee 40s linear infinite;
+  width: max-content;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes cart-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.cart-bounce {
+  animation: cart-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.img-zoom {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .img-zoom {
+  transform: scale(1.05);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--color-navy);
+  color: white;
+  letter-spacing: 0.16em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.95rem 1.7rem;
+  border: 1px solid var(--color-navy);
+  transition:
+    background 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.btn-primary:hover {
+  background: var(--color-royal);
+  box-shadow: 0 12px 30px rgba(6, 21, 54, 0.18);
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.16em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.9rem 1.6rem;
+  border: 1px solid var(--color-navy);
+  color: var(--color-navy);
+  background: transparent;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+.btn-outline:hover {
+  background: var(--color-navy);
+  color: white;
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  background: white;
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.field:focus {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px rgba(26, 70, 194, 0.12);
+}
+
+@layer components {
+  /* Storefront */
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.6rem 1.75rem;
+    border: 1px solid var(--color-noir);
+    border-radius: 22px;
+    background: var(--color-noir);
+    color: #edf2ff;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    transition:
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+
+  /* Touch screens keep the hover colour after a tap, so only use it with a mouse. */
+  @media (hover: hover) {
+    .pill:hover {
+      border-color: var(--color-umber);
+      background-color: var(--color-umber);
+    }
+  }
+
+  .pill:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* Add to cart buttons: outline only, filled when pointed at. */
+  .pill-cart {
+    border-color: #363535;
+    background: transparent;
+    color: var(--color-noir);
+  }
+
+  @media (hover: hover) {
+    .pill-cart:hover {
+      border-color: #363535;
+      background: #363535;
+      color: white;
+    }
+  }
+
+  /* Hovering anywhere on a product card fills its Add to cart button. */
+  @media (hover: hover) {
+    .group:hover .pill-cart {
+      border-color: #363535;
+      background: #363535;
+      color: white;
+    }
+  }
+
+  .pill-white {
+    border-color: white;
+    background: white;
+    color: var(--color-noir);
+  }
+
+  .pill-white:hover {
+    border-color: var(--color-amber);
+    background: var(--color-amber);
+  }
+
+  .pill-line {
+    background: transparent;
+    color: var(--color-noir);
+  }
+
+  .pill-line:hover {
+    background: var(--color-noir);
+    color: white;
+  }
+
+  /* Frosted glass bar: the page shows through, blurred, as it scrolls underneath. */
+  .glass {
+    border-bottom: 1px solid rgb(17 17 17 / 0.08);
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.6));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      0 8px 24px rgb(51 44 28 / 0.08);
+    backdrop-filter: blur(18px) saturate(1.7);
+    transition: color 0.3s ease;
+  }
+
+  .glass-dark {
+    border-bottom-color: rgb(255 255 255 / 0.22);
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+    /* Darkened so white text stays readable over a bright photo. */
+    backdrop-filter: blur(18px) saturate(1.5) brightness(0.72);
+  }
+
+  .eyebrow {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .heading {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .entry {
+    width: 100%;
+    min-height: 55px;
+    border: 1px solid #c9c5bd;
+    background: white;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    color: var(--color-noir);
+  }
+
+  .entry:focus {
+    outline: 2px solid var(--color-gold);
+    outline-offset: -1px;
+  }
+
+  .storefront :is(a, button):focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: white;
+    backdrop-filter: none;
+  }
+  .glass-dark {
+    background: var(--color-umber);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .cart-bounce {
+    animation: none;
+  }
+  .img-zoom {
+    transition: none;
+  }
+}
