@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { DatabaseSchema, SafeUser, User } from './types';
-import { buildSeedData } from './seed';
+import { buildSeedData, buildBewelzDemo } from './seed';
 import { TEMPLATES } from './templates';
 
 const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || './data');
@@ -134,6 +134,14 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
       db.templates.push({ ...t });
       existingTemplateIds.add(t.id);
     }
+  }
+  // Backfill the Bewelz demo store + products into existing DBs that were
+  // seeded before the Bewelz template existed.
+  const bewelzDemo = buildBewelzDemo(new Date().toISOString());
+  const hasBewelzStore = db.stores.some((s) => s.subdomain.toLowerCase() === 'bewelz-jewels');
+  if (!hasBewelzStore) {
+    db.stores.push(...bewelzDemo.stores);
+    db.products.push(...bewelzDemo.products);
   }
   const removedStoreIds = new Set(
     db.stores
