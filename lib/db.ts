@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { DatabaseSchema, SafeUser, User } from './types';
-import { buildSeedData } from './seed';
+import { buildSeedData, buildTemplateDemoStores } from './seed';
 import { TEMPLATES } from './templates';
 
 const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || './data');
@@ -119,6 +119,27 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
     if (!existingIds.has(t.id)) {
       db.templates.push({ ...t });
       existingIds.add(t.id);
+    }
+  }
+  // Backfill demo stores for every built-in template that doesn't already have
+  // one, so the Templates Gallery "Live Demo" buttons work on existing DBs.
+  const demoNow = new Date().toISOString();
+  const { stores: demoStores, products: demoProducts } = buildTemplateDemoStores(
+    demoNow,
+    'user-demo-001'
+  );
+  const existingSubdomains = new Set(db.stores.map((s) => s.subdomain.toLowerCase()));
+  for (const ds of demoStores) {
+    if (!existingSubdomains.has(ds.subdomain.toLowerCase())) {
+      db.stores.push({ ...ds });
+      existingSubdomains.add(ds.subdomain.toLowerCase());
+    }
+  }
+  const existingProductIds = new Set(db.products.map((p) => p.id));
+  for (const dp of demoProducts) {
+    if (!existingProductIds.has(dp.id)) {
+      db.products.push({ ...dp });
+      existingProductIds.add(dp.id);
     }
   }
   for (const st of db.stores) {
