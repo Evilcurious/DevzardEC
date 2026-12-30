@@ -112,6 +112,15 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
   if (dijlaSeed && !db.templates.some((t) => t.id === 'dijla')) {
     db.templates.unshift({ ...dijlaSeed });
   }
+  // Backfill any newly added built-in templates (e.g. the Atelier family)
+  // that aren't already in the DB, without touching existing custom templates.
+  const existingIds = new Set(db.templates.map((t) => t.id));
+  for (const t of TEMPLATES) {
+    if (!existingIds.has(t.id)) {
+      db.templates.push({ ...t });
+      existingIds.add(t.id);
+    }
+  }
   for (const st of db.stores) {
     if (st.template === 'bewelz' || st.template === 'techgrid') {
       st.template = 'dijla';
