@@ -92,7 +92,7 @@ const EMPTY_TEMPLATE = {
   description: '',
   featuresText: 'Responsive layout\nCustom store branding\nProduct showcase',
   kind: 'preset' as TemplateKind,
-  baseTemplate: 'dijla' as 'dijla' | 'minimal',
+  baseTemplate: 'dijla' as 'dijla' | 'minimal' | 'bewelz',
   defaultThemeMode: 'light' as 'light' | 'dark',
   defaultThemeColor: '#18181b',
   defaultAccentColor: '#0ea5e9',
@@ -284,7 +284,8 @@ export default function AdminPage() {
           description: json.description || prev.description,
           featuresText: Array.isArray(json.features) ? json.features.join('\n') : prev.featuresText,
           kind: json.kind === 'custom_html' || json.htmlContent ? 'custom_html' : 'preset',
-          baseTemplate: json.baseTemplate === 'minimal' ? 'minimal' : 'dijla',
+          baseTemplate:
+            json.baseTemplate === 'minimal' ? 'minimal' : json.baseTemplate === 'bewelz' ? 'bewelz' : 'dijla',
           defaultThemeMode: json.defaultThemeMode === 'dark' ? 'dark' : 'light',
           defaultThemeColor: json.defaultThemeColor || prev.defaultThemeColor,
           defaultAccentColor: json.defaultAccentColor || prev.defaultAccentColor,
@@ -1264,12 +1265,13 @@ export default function AdminPage() {
                   <select
                     value={tplForm.baseTemplate}
                     onChange={(e) =>
-                      setTplForm({ ...tplForm, baseTemplate: e.target.value as 'dijla' | 'minimal' })
+                      setTplForm({ ...tplForm, baseTemplate: e.target.value as 'dijla' | 'minimal' | 'bewelz' })
                     }
                     className="input-field"
                   >
                     <option value="dijla">Dijla Fresh Market</option>
                     <option value="minimal">Minimal Luxe</option>
+                    <option value="bewelz">Bewelz Jewelry</option>
                   </select>
                 </div>
                 <div>

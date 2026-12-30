@@ -65,6 +65,37 @@ export const TEMPLATES: TemplateRecord[] = [
     createdAt: SEED_TIME,
     updatedAt: SEED_TIME,
   },
+  {
+    id: 'bewelz',
+    name: 'Bewelz Jewelry',
+    badge: 'JEWELRY',
+    tagline: 'Jewelry & beauty boutique ported from the Bewelz branch',
+    description:
+      'A refined jewelry storefront inspired by the Bewelz website. Warm umber-and-cream palette with champagne-gold accents, Playfair Display headings, a full-bleed umber hero, trust promise strip, and a clean product grid for rings, necklaces, earrings, bracelets and bangles.',
+    features: [
+      'Ported directly from the Bewelz branch',
+      'Umber, cream & gold jewelry palette',
+      'Full-bleed umber hero with gold accent system',
+      'Trust promise strip (delivery, returns, hypoallergenic)',
+      'Playfair Display + Lato typography pairing',
+      'Slide-out cart & Cash-on-Delivery checkout',
+    ],
+    kind: 'builtin',
+    baseTemplate: 'bewelz',
+    defaultThemeMode: 'light',
+    defaultThemeColor: '#061536',
+    defaultAccentColor: '#dc9a0e',
+    defaultFontStyle: 'serif',
+    previewGradient: 'from-[#332c1c] via-[#875a00] to-[#dc9a0e]',
+    previewImage:
+      'https://bewelz.com/wp-content/uploads/2026/04/pexels-photo-31459472-31459472-scaled.jpg',
+    isBuiltIn: true,
+    isHidden: false,
+    author: 'Devzard (bewelz branch)',
+    version: '1.0.0',
+    createdAt: SEED_TIME,
+    updatedAt: SEED_TIME,
+  },
 ];
 
 export const COLOR_PALETTES = [
@@ -76,6 +107,7 @@ export const COLOR_PALETTES = [
   { name: 'Brushed Silver', primary: '#334155', accent: '#94a3b8' },
   { name: 'Ocean Fresh', primary: '#0c4a6e', accent: '#38bdf8' },
   { name: 'Blush Atelier', primary: '#831843', accent: '#f59e0b' },
+  { name: 'Bewelz Gold', primary: '#061536', accent: '#dc9a0e' },
 ];
 
 export function getTemplateById(id: string, customList?: TemplateRecord[]): TemplateRecord {

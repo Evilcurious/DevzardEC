@@ -25,6 +25,8 @@ import {
   PackageCheck,
   ShieldCheck,
   ArrowUpRight,
+  RotateCcw,
+  Gem,
 } from 'lucide-react';
 import type { Ad, Product, Store, TemplateRecord } from '@/lib/types';
 import { formatPrice, formatStoreUrl } from '@/lib/constants';
@@ -75,6 +77,7 @@ export function StorefrontRenderer({
   const isDijla =
     (templateRecord ? templateRecord.id === 'dijla' : store.template === 'dijla') &&
     effectiveLayout === 'dijla';
+  const isBewelz = effectiveLayout === 'bewelz';
   const { user, refreshAuth } = useAuth();
   const { toast } = useToast();
 
@@ -230,20 +233,26 @@ export function StorefrontRenderer({
 
   const surface = isDark
     ? 'bg-slate-950 text-slate-100'
-    : isDijla
-      ? 'bg-[#f7f5ec] text-[#252b25]'
-      : 'bg-slate-50 text-slate-900';
+    : isBewelz
+      ? 'bg-[#faf7f1] text-[#332c1c]'
+      : isDijla
+        ? 'bg-[#f7f5ec] text-[#252b25]'
+        : 'bg-slate-50 text-slate-900';
   const cardBg = isDark
     ? 'bg-slate-900 border-slate-800'
-    : isDijla
-      ? 'bg-white/90 border-[#e8e9e1] backdrop-blur-sm'
-      : 'bg-white border-slate-200/80';
+    : isBewelz
+      ? 'bg-white/90 border-[#e6e3de] backdrop-blur-sm'
+      : isDijla
+        ? 'bg-white/90 border-[#e8e9e1] backdrop-blur-sm'
+        : 'bg-white border-slate-200/80';
   const navBg = isDark
     ? 'bg-slate-950/90 border-slate-800'
-    : isDijla
-      ? 'bg-[#f7f5ec]/88 border-[#e8e9e1]'
-      : 'bg-white/90 border-slate-200/80';
-  const mutedText = isDark ? 'text-slate-400' : isDijla ? 'text-[#6b7066]' : 'text-slate-500';
+    : isBewelz
+      ? 'bg-[#faf7f1]/88 border-[#e6e3de]'
+      : isDijla
+        ? 'bg-[#f7f5ec]/88 border-[#e8e9e1]'
+        : 'bg-white/90 border-slate-200/80';
+  const mutedText = isDark ? 'text-slate-400' : isBewelz ? 'text-[#5e5a53]' : isDijla ? 'text-[#6b7066]' : 'text-slate-500';
 
   if (customHtmlDoc) {
     return (
@@ -402,6 +411,56 @@ export function StorefrontRenderer({
               fallbackColor={primary}
               className="h-72 w-full object-cover sm:h-96"
             />
+          </div>
+        </section>
+      ) : effectiveLayout === 'bewelz' ? (
+        <section className="relative overflow-hidden bg-[#332c1c] text-white">
+          <div className="absolute inset-0">
+            <SafeImage
+              src={store.heroImage}
+              alt={store.storeName}
+              fallbackLabel={store.storeName}
+              fallbackColor="#332c1c"
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div className="absolute inset-0 bg-[#332c1c]/60" />
+          <div className="relative mx-auto max-w-7xl px-4 py-20 text-center sm:px-6 lg:py-28">
+            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#ffb74b]">
+              Welcome to {store.storeName}
+            </p>
+            <h1 className="mt-5 font-editorial text-4xl font-medium leading-tight sm:text-6xl lg:text-7xl">
+              {store.heroTitle || store.storeName}
+            </h1>
+            <div aria-hidden className="mt-6 flex items-center justify-center gap-3">
+              <span className="h-px w-14 bg-[#dc9a0e]" />
+              <Gem className="h-3.5 w-3.5 text-[#dc9a0e]" />
+              <span className="h-px w-14 bg-[#dc9a0e]" />
+            </div>
+            <p className={`mx-auto mt-5 max-w-xl text-base ${mutedText}`} style={{ color: 'rgba(255,255,255,0.85)' }}>
+              {store.heroSubtitle || store.tagline}
+            </p>
+            <a
+              href="#products"
+              className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-bold text-[#332c1c] shadow-lg transition hover:opacity-90"
+            >
+              {store.heroCtaText || 'Shop Now'}
+              <ArrowRight className="h-4 w-4" />
+            </a>
+            <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-sm text-white/85">
+              <li className="flex items-center gap-2">
+                <Truck className="h-4 w-4 text-[#ffb74b]" />
+                Free delivery above {formatPrice(2999, store.currency)}
+              </li>
+              <li className="flex items-center gap-2">
+                <RotateCcw className="h-4 w-4 text-[#ffb74b]" />
+                Easy returns within 3 days
+              </li>
+              <li className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#ffb74b]" />
+                Hypoallergenic &amp; tarnish-free
+              </li>
+            </ul>
           </div>
         </section>
       ) : (

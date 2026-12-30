@@ -103,10 +103,10 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
       ? db.templates
       : TEMPLATES.map((t) => ({ ...t }));
 
-  // Auto-migrate removed templates (bewelz, techgrid) and ensure flagship 'dijla' exists
-  const hadRemoved = db.templates.some((t) => t.id === 'bewelz' || t.id === 'techgrid');
+  // Auto-migrate the removed 'techgrid' template (bewelz is now a supported template)
+  const hadRemoved = db.templates.some((t) => t.id === 'techgrid');
   if (hadRemoved) {
-    db.templates = db.templates.filter((t) => t.id !== 'bewelz' && t.id !== 'techgrid');
+    db.templates = db.templates.filter((t) => t.id !== 'techgrid');
   }
   // Purge the 11 Atelier-family built-in templates that were reverted, keeping
   // only the original Dijla + Minimal. Also drop their demo stores + products.
@@ -126,6 +126,15 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
   if (dijlaSeed && !db.templates.some((t) => t.id === 'dijla')) {
     db.templates.unshift({ ...dijlaSeed });
   }
+  // Backfill any other built-in templates that are missing from this DB
+  // (e.g. the newly added 'bewelz') so they appear without a manual reseed.
+  const existingTemplateIds = new Set(db.templates.map((t) => t.id));
+  for (const t of TEMPLATES) {
+    if (!existingTemplateIds.has(t.id)) {
+      db.templates.push({ ...t });
+      existingTemplateIds.add(t.id);
+    }
+  }
   const removedStoreIds = new Set(
     db.stores
       .filter((s) => REMOVED_DEMO_SUBDOMAINS.has(s.subdomain.toLowerCase()))
@@ -135,7 +144,6 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
   db.products = db.products.filter((p) => !removedStoreIds.has(p.storeId));
   for (const st of db.stores) {
     if (
-      st.template === 'bewelz' ||
       st.template === 'techgrid' ||
       REMOVED_TEMPLATE_IDS.includes(st.template)
     ) {

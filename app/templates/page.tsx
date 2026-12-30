@@ -12,6 +12,7 @@ import type { TemplateRecord } from '@/lib/types';
 const DEMO_PREVIEW_LINKS: Record<string, string> = {
   dijla: '/store/dijla-market',
   minimal: '/store/homehaven',
+  bewelz: '/store/bewelz-jewels',
 };
 
 export default function TemplatesPage() {
@@ -43,8 +44,10 @@ export default function TemplatesPage() {
             Pick Your Store Template
           </h1>
           <p className="mt-3 text-base text-dz-muted">
-            Launch instantly with our flagship <strong className="text-dz-text">Dijla Fresh Market</strong> template or{' '}
-            <strong className="text-dz-text">Minimal Luxe</strong> — complete with your private Merchant Admin Editor.
+            Launch instantly with our flagship <strong className="text-dz-text">Dijla Fresh Market</strong> template, the{' '}
+            <strong className="text-dz-text">Minimal Luxe</strong> boutique layout, or the{' '}
+            <strong className="text-dz-text">Bewelz Jewelry</strong> storefront — complete with your private Merchant
+            Admin Editor.
           </p>
           {user?.role === 'admin' && (
             <div className="mt-5">
