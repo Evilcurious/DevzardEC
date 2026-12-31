@@ -302,7 +302,7 @@ export default function AccountPage() {
               </p>
               <div className="flex flex-col gap-0.5">
                 {[
-                  { id: 'profile', label: 'Profile', icon: UserIcon },
+                  { id: 'profile', label: 'Devzard Admin', icon: UserIcon },
                   { id: 'appearance', label: 'Appearance', icon: Palette },
                   { id: 'security', label: 'Security', icon: Lock },
                   { id: 'merchant', label: 'Merchant', icon: StoreIcon },
@@ -322,12 +322,12 @@ export default function AccountPage() {
           </aside>
           <section className="flex-1 space-y-8">
 
-        {/* Profile Tab */}
+        {/* Devzard Admin Tab */}
         <div id="profile" className="scroll-mt-24">
           <div className="space-y-6">
             <form onSubmit={handleSaveProfile} className="card-surface space-y-5 p-6">
               <div>
-                <h2 className="text-lg font-extrabold text-dz-text">Edit Profile</h2>
+                <h2 className="text-lg font-extrabold text-dz-text">Devzard Admin</h2>
                 <p className="text-xs text-dz-muted">
                   Update your username, email address, bio, and profile picture.
                 </p>
