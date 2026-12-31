@@ -113,7 +113,7 @@ export function Navbar() {
                     {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
                       navLink('/merchant', 'Merchant Admin', Store)}
                     {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
-                    {user && navLink('/account', 'Devzard Admin', UserIcon, true)}
+                    {user && navLink('/account', 'Admin Panel', UserIcon, true)}
                   </div>
                 </div>
               </>
@@ -136,7 +136,7 @@ export function Navbar() {
                     {user.username.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <span className="max-w-[120px] truncate">Devzard Admin</span>
+                <span className="max-w-[120px] truncate">Profile</span>
                 {user.role === 'admin' ? (
                   <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-500">
                     ADMIN
@@ -183,7 +183,7 @@ export function Navbar() {
           <div className="flex flex-col gap-1">
             {navLink('/', 'Explore Stores', Compass)}
             {navLink('/templates', 'Templates', LayoutGrid)}
-            {user && navLink('/account', 'Devzard Admin', UserIcon)}
+            {user && navLink('/account', 'Profile', UserIcon)}
             <p className="px-1 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-dz-muted">
               Settings · Others
             </p>
@@ -191,7 +191,7 @@ export function Navbar() {
             {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
               navLink('/merchant', 'Merchant Admin', Store)}
             {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
-            {user && navLink('/account', 'Devzard Admin', UserIcon, true)}
+            {user && navLink('/account', 'Admin Panel', UserIcon, true)}
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-dz-border pt-3">
             <span className="text-xs font-semibold text-dz-muted">Theme</span>
