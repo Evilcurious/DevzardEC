@@ -105,6 +105,9 @@ export interface Store {
   ownerId: string;
   storeName: string;
   subdomain: string;
+  /** Pterodactyl-style per-website port. Each store gets a unique port so a
+   * reverse proxy (nginx/Caddy) can route its subdomain to the right worker. */
+  port: number;
   tagline: string;
   description: string;
   template: TemplateId;
@@ -289,6 +292,11 @@ export interface PlatformSettings {
   smtpPassword: string;
   smtpFromEmail: string;
   smtpFromName: string;
+  // Resend Email (modern transactional email API — preferred over SMTP)
+  resendEnabled: boolean;
+  resendApiKey: string;
+  resendFromEmail: string;
+  resendFromName: string;
   updatedAt?: string;
 }
 

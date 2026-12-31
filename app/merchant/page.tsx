@@ -24,6 +24,7 @@ import {
   Monitor,
   Smartphone,
   Lock,
+  Network,
   Sparkles,
   Sun,
   Moon,
@@ -1017,6 +1018,26 @@ function MerchantDashboardInner() {
                 {domainStatus.available ? '✓ Available!' : `✕ ${domainStatus.reason}`}
               </p>
             ) : null}
+
+            <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4">
+              <div className="flex items-center gap-2">
+                <Network className="h-4 w-4 text-sky-500" />
+                <h3 className="text-sm font-extrabold text-dz-text">Website Port Assignment</h3>
+              </div>
+              <p className="mt-1 text-xs text-dz-muted">
+                Each website gets a unique port (Pterodactyl-style) for reverse-proxy routing.
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <div className="rounded-lg bg-dz-elevated p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-dz-muted">Domain</p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-dz-text">{formatStoreUrl(store.subdomain)}</p>
+                </div>
+                <div className="rounded-lg bg-dz-elevated p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-dz-muted">Port</p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-dz-text">{store.port > 0 ? store.port : 'Assigned on creation'}</p>
+                </div>
+              </div>
+            </div>
 
             <div className="flex flex-wrap gap-2">
               <button

@@ -208,6 +208,15 @@ export async function PATCH(req: Request) {
       smtpPassword: nextSmtpPassword,
       smtpFromEmail: String(body.smtpFromEmail ?? current.smtpFromEmail).trim(),
       smtpFromName: String(body.smtpFromName ?? current.smtpFromName).trim().slice(0, 60) || 'Devzard',
+      // Resend Email
+      resendEnabled: bool(body.resendEnabled, current.resendEnabled),
+      resendApiKey: body.clearResendApiKey
+        ? ''
+        : typeof body.resendApiKey === 'string' && body.resendApiKey.trim().length > 0
+        ? body.resendApiKey.trim()
+        : current.resendApiKey,
+      resendFromEmail: String(body.resendFromEmail ?? current.resendFromEmail).trim(),
+      resendFromName: String(body.resendFromName ?? current.resendFromName).trim().slice(0, 60) || 'Devzard',
       // Generic OAuth / OIDC providers
       oauthProviders: sanitizeOAuthProviders(body.oauthProviders, current.oauthProviders || []),
       // Cloudflare DNS / subdomain management

@@ -69,6 +69,34 @@ export function formatStoreUrl(subdomain: string): string {
   return `${subdomain}.${ROOT_DOMAIN}`;
 }
 
+/**
+ * Pterodactyl-style per-website port assignment.
+ * Each store gets a unique TCP port so a reverse proxy (nginx / Caddy) can
+ * route the store's subdomain to the correct worker. Ports are allocated from
+ * a high, non-conflicting range so they never collide with the app's own
+ * HTTP port (3000/3001) or common services.
+ */
+export const STORE_PORT_RANGE_START = Number(process.env.STORE_PORT_RANGE_START) || 40000;
+export const STORE_PORT_RANGE_END = Number(process.env.STORE_PORT_RANGE_END) || 49999;
+
+/**
+ * Compute the next free store port by scanning existing stores. If every port
+ * in the range is taken, falls back to the start of the range (the caller is
+ * responsible for uniqueness — stores are created one at a time).
+ */
+export function nextStorePort(usedPorts: number[]): number {
+  const used = new Set(usedPorts);
+  for (let p = STORE_PORT_RANGE_START; p <= STORE_PORT_RANGE_END; p += 1) {
+    if (!used.has(p)) return p;
+  }
+  return STORE_PORT_RANGE_START;
+}
+
+/** Build the full URL for a store's dedicated port (used in reverse-proxy configs). */
+export function formatStorePortUrl(subdomain: string, port: number): string {
+  return `${subdomain}.${ROOT_DOMAIN}:${port}`;
+}
+
 export function formatPrice(amount: number, currency = 'Rs.'): string {
   const num = Number(amount) || 0;
   return `${currency}${currency.endsWith(' ') || currency.length > 2 ? ' ' : ''}${num.toLocaleString('en-US', {

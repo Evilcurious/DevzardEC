@@ -3,9 +3,10 @@ import crypto from 'crypto';
 import { getCurrentUser, requireAuth } from '@/lib/auth';
 import { mutateDb, readDb } from '@/lib/db';
 import { getEffectiveSettings } from '@/lib/settings';
-import { RESERVED_SUBDOMAINS } from '@/lib/constants';
+import { RESERVED_SUBDOMAINS, nextStorePort } from '@/lib/constants';
 import { getTemplateById } from '@/lib/templates';
 import { isSafeHexColor, sanitizeSubdomain, sanitizeUrl, validateSubdomain } from '@/lib/security';
+import { cloudflareProvisionStoreDns } from '@/lib/cloudflare';
 import type { Product, Store, StoreWithMeta } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -145,11 +146,14 @@ export async function POST(req: Request) {
 
     const now = new Date().toISOString();
     const storeId = `store-${crypto.randomUUID()}`;
+    // Pterodactyl-style: assign each website a unique port.
+    const port = nextStorePort(db.stores.map((s) => s.port).filter((p) => p > 0));
     const newStore: Store = {
       id: storeId,
       ownerId: user.id,
       storeName,
       subdomain,
+      port,
       tagline: String(body.tagline || 'Welcome to our official online store').trim().slice(0, 120),
       description: String(body.description || `${storeName} is powered by Devzard with the ${templateDef.name} template.`).trim().slice(0, 600),
       template: templateDef.id,
@@ -233,7 +237,34 @@ export async function POST(req: Request) {
       d.products.push(...starterProducts);
     });
 
-    return NextResponse.json({ store: newStore, products: starterProducts }, { status: 201 });
+    // Auto-provision the store's subdomain DNS A record on Cloudflare (if
+    // Cloudflare is configured). This makes <subdomain>.<domain> resolve to the
+    // server's public IP without manual DNS setup. Non-fatal — the store still
+    // works at /store/<subdomain> regardless.
+    let dnsResult: { ok: boolean; ip?: string; error?: string } | null = null;
+    const cf = await getEffectiveSettings();
+    if (cf.cloudflareEnabled && cf.cloudflareApiToken && cf.cloudflareZoneId && cf.cloudflareZoneName) {
+      dnsResult = await cloudflareProvisionStoreDns({
+        zoneId: cf.cloudflareZoneId,
+        zoneName: cf.cloudflareZoneName,
+        subdomain,
+      });
+    }
+
+    return NextResponse.json(
+      {
+        store: newStore,
+        products: starterProducts,
+        dns: dnsResult
+          ? {
+              provisioned: dnsResult.ok,
+              serverIp: dnsResult.ip,
+              error: dnsResult.error,
+            }
+          : { provisioned: false, reason: 'Cloudflare not configured' },
+      },
+      { status: 201 }
+    );
   } catch (err) {
     console.error('Create store error:', err);
     return NextResponse.json({ error: 'Failed to create store.' }, { status: 500 });

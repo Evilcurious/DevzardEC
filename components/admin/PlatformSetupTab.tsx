@@ -90,6 +90,12 @@ interface AdminSettingsPayload {
   smtpPasswordPreview?: string;
   smtpFromEmail: string;
   smtpFromName: string;
+  resendEnabled: boolean;
+  resendApiKey: string;
+  hasResendApiKey?: boolean;
+  resendApiKeyPreview?: string;
+  resendFromEmail: string;
+  resendFromName: string;
 }
 
 interface ComputedInfo {
@@ -100,6 +106,7 @@ interface ComputedInfo {
   googleProviderEnabled: boolean;
   githubProviderEnabled: boolean;
   smtpConfigured: boolean;
+  resendConfigured: boolean;
   cloudflareConfigured: boolean;
   cloudflareZoneName: string;
   oauthConfiguredCount: number;
@@ -127,6 +134,9 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
   const [showAnonKey, setShowAnonKey] = useState(false);
   const [showServiceRoleKey, setShowServiceRoleKey] = useState(false);
   const [showSmtpPass, setShowSmtpPass] = useState(false);
+  const [showResendKey, setShowResendKey] = useState(false);
+  const [testingResend, setTestingResend] = useState(false);
+  const [resendTestResult, setResendTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [showCloudflareToken, setShowCloudflareToken] = useState(false);
   const [testingCloudflare, setTestingCloudflare] = useState(false);
   const [cloudflareChecks, setCloudflareChecks] = useState<DiagnosticCheck[] | null>(null);
@@ -141,6 +151,7 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
     Array<{ id: string; type: string; name: string; content: string; proxied: boolean }>
   >([]);
   const [dnsBusy, setDnsBusy] = useState(false);
+  const [dnsProvisionSub, setDnsProvisionSub] = useState("");
 
   const [form, setForm] = useState<AdminSettingsPayload | null>(null);
   const [computed, setComputed] = useState<ComputedInfo | null>(null);
@@ -217,7 +228,7 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
     }
   };
 
-  const handleClearSecret = async (target: 'supabaseAnon' | 'supabaseService' | 'smtp' | 'cloudflare') => {
+  const handleClearSecret = async (target: 'supabaseAnon' | 'supabaseService' | 'smtp' | 'cloudflare' | 'resend') => {
     const message =
       target === 'supabaseAnon'
         ? 'Remove the saved Supabase Anon Key?'
@@ -225,6 +236,8 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
         ? 'Remove the saved Supabase Service Role Key?'
         : target === 'smtp'
         ? 'Remove the saved SMTP password?'
+        : target === 'resend'
+        ? 'Remove the saved Resend API Key?'
         : 'Remove the saved Cloudflare API Token?';
     if (!confirm(message)) return;
     const payload =
@@ -234,6 +247,8 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
         ? { clearSupabaseServiceRoleKey: true }
         : target === 'smtp'
         ? { clearSmtpPassword: true }
+        : target === 'resend'
+        ? { clearResendApiKey: true }
         : { clearCloudflareApiToken: true };
     const res = await fetch('/api/admin/settings', {
       method: 'PATCH',
@@ -291,6 +306,29 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
     }
   };
 
+  const handleTestResend = async () => {
+    if (!form) return;
+    setTestingResend(true);
+    setResendTestResult(null);
+    try {
+      const res = await fetch('/api/admin/settings/test-resend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: form.supportEmail || form.resendFromEmail }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setResendTestResult({ ok: true, message: data.message || 'Test email sent!' });
+        toast(data.message || 'Resend test email sent!', 'success');
+      } else {
+        setResendTestResult({ ok: false, message: data.error || 'Resend test failed.' });
+        toast(data.error || 'Resend test failed.', 'error');
+      }
+    } finally {
+      setTestingResend(false);
+    }
+  };
+
   const handleVerifyAll = async () => {
     setVerifyingAll(true);
     setVerifyAllResult(null);
@@ -335,6 +373,33 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
         toast('DNS record saved on Cloudflare.', 'success');
         await handleCloudflareDns('list');
       }
+    } finally {
+      setDnsBusy(false);
+    }
+  };
+
+  const handleProvisionStoreDns = async () => {
+    if (!form || !dnsProvisionSub.trim()) return;
+    setDnsBusy(true);
+    try {
+      const res = await fetch('/api/admin/cloudflare/dns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'provision',
+          zoneId: form.cloudflareZoneId,
+          zoneName: form.cloudflareZoneName,
+          subdomain: dnsProvisionSub.trim().toLowerCase(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || 'Could not provision DNS record.', 'error');
+        return;
+      }
+      toast(data.message || 'Store DNS provisioned!', 'success');
+      setDnsProvisionSub('');
+      await handleCloudflareDns('list');
     } finally {
       setDnsBusy(false);
     }
@@ -423,6 +488,12 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
             ok: computed.smtpConfigured,
             value: computed.smtpConfigured ? 'Configured' : 'Optional / Off',
             sub: computed.storageMode,
+          },
+          {
+            label: 'Resend Email',
+            ok: computed.resendConfigured,
+            value: computed.resendConfigured ? 'Connected' : 'Setup Needed',
+            sub: computed.resendConfigured ? 'Transactional mail ready' : 'Recommended provider',
           },
           {
             label: 'Templates',
@@ -1228,6 +1299,120 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
         </div>
       </section>
 
+      {/* 4a. Resend Email (recommended) */}
+      <section className="card-surface space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-dz-border pb-3">
+          <div className="flex items-center gap-2.5">
+            <Mail className="h-5 w-5 text-emerald-500" />
+            <div>
+              <h3 className="text-base font-extrabold text-dz-text">
+                Resend Email <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500">Recommended</span>
+              </h3>
+              <p className="text-xs text-dz-muted">
+                Modern transactional email via Resend's API — simpler than SMTP. Just an API key + from address.
+                Create a key at{' '}
+                <a
+                  href="https://resend.com/api-keys"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-sky-500 hover:underline"
+                >
+                  resend.com/api-keys
+                </a>
+                .
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleTestResend}
+            disabled={testingResend}
+            className="btn-secondary py-1.5 text-xs"
+          >
+            {testingResend ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+            Send Test Email
+          </button>
+        </div>
+
+        {resendTestResult && (
+          <div
+            className={`flex items-start gap-2 rounded-xl border p-3 text-xs ${
+              resendTestResult.ok
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500'
+                : 'border-rose-500/30 bg-rose-500/10 text-rose-500'
+            }`}
+          >
+            {resendTestResult.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+            <span>{resendTestResult.message}</span>
+          </div>
+        )}
+
+        <Toggle
+          checked={form.resendEnabled}
+          onChange={(v) => setForm({ ...form, resendEnabled: v })}
+          label="Enable Resend Email"
+          desc="Use Resend as the transactional email provider for order notifications, verification emails, and alerts."
+        />
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="sm:col-span-2">
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-semibold text-dz-muted">
+                Resend API Key
+                {form.hasResendApiKey && (
+                  <span className="font-mono text-emerald-500"> {`(${form.resendApiKeyPreview} saved)`}</span>
+                )}
+              </label>
+              {form.hasResendApiKey && (
+                <button
+                  type="button"
+                  onClick={() => handleClearSecret('resend')}
+                  className="text-[11px] font-semibold text-rose-500 hover:underline"
+                >
+                  Clear saved
+                </button>
+              )}
+            </div>
+            <div className="relative">
+              <input
+                type={showResendKey ? 'text' : 'password'}
+                value={form.resendApiKey}
+                onChange={(e) => setForm({ ...form, resendApiKey: e.target.value })}
+                placeholder={form.hasResendApiKey ? 'Leave blank to keep saved key' : 're_xxxxxxxx'}
+                className="input-field pr-10 font-mono text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowResendKey((s) => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-dz-muted hover:text-dz-text"
+                aria-label="Toggle key visibility"
+              >
+                {showResendKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-dz-muted">From Email</label>
+            <input
+              type="email"
+              value={form.resendFromEmail}
+              onChange={(e) => setForm({ ...form, resendFromEmail: e.target.value })}
+              placeholder="noreply@devzard.online"
+              className="input-field"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-dz-muted">From Name</label>
+            <input
+              value={form.resendFromName}
+              onChange={(e) => setForm({ ...form, resendFromName: e.target.value })}
+              placeholder="Devzard"
+              className="input-field"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* 4b. Cloudflare DNS & Subdomains */}
       <section className="card-surface space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-dz-border pb-3">
@@ -1436,6 +1621,24 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
               >
                 <Plus className="h-3.5 w-3.5" /> Create app subdomain
               </button>
+              <div className="flex flex-col gap-1.5 sm:flex-row">
+                <input
+                  type="text"
+                  value={dnsProvisionSub}
+                  onChange={(e) => setDnsProvisionSub(e.target.value)}
+                  placeholder="store-subdomain (e.g. hadi)"
+                  className="input-field text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={handleProvisionStoreDns}
+                  disabled={dnsBusy || !dnsProvisionSub.trim()}
+                  className="btn-primary shrink-0 py-2 text-[11px]"
+                >
+                  {dnsBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                  Provision Store DNS
+                </button>
+              </div>
             </div>
 
             {dnsRecords.length > 0 ? (

@@ -157,6 +157,10 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
     ) {
       st.template = 'dijla';
     }
+    // Backfill Pterodactyl-style ports for stores created before ports existed.
+    if (typeof st.port !== 'number' || !Number.isInteger(st.port) || st.port < 1 || st.port > 65535) {
+      st.port = 0; // 0 = unassigned; store-creation/update flow assigns a real port
+    }
   }
   if (db.templates.length === 0) {
     db.templates = TEMPLATES.map((t) => ({ ...t }));

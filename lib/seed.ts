@@ -15,6 +15,7 @@ export function buildBewelzDemo(now: string): {
         ownerId: 'user-maya-002',
         storeName: 'Bewelz',
         subdomain: 'bewelz-jewels',
+        port: 40001,
         tagline: 'To make you beautiful',
         description:
           'Bewelz is an elegant artificial-jewellery store in Pakistan offering rings, necklaces, earrings, bracelets and bangles — hypoallergenic, tarnish-free, and crafted to be worn every day.',
@@ -190,6 +191,7 @@ export function buildSeedData(): DatabaseSchema {
         ownerId: demoId,
         storeName: 'Dijla Fresh Market',
         subdomain: 'dijla-market',
+        port: 40002,
         tagline: "Nature's finest fruits & vegetables, delivered fresh",
         description:
           'Handpicked orchard fruits, crisp garden greens, and seasonal produce carefully packed and delivered fresh to your doorstep.',
@@ -226,6 +228,7 @@ export function buildSeedData(): DatabaseSchema {
         ownerId: mayaId,
         storeName: 'TechNova Gadgets',
         subdomain: 'technova',
+        port: 40003,
         tagline: 'Next-gen audio, wearables & desk gear',
         description:
           'TechNova is your destination for wireless earbuds, smartwatches, mechanical keyboards, and fast charging accessories.',
@@ -261,6 +264,7 @@ export function buildSeedData(): DatabaseSchema {
         ownerId: mayaId,
         storeName: 'HomeHaven Studio',
         subdomain: 'homehaven',
+        port: 40004,
         tagline: 'Handcrafted decor for calm modern spaces',
         description:
           'Small-batch ceramic lighting, plush textiles, woven wall art, and botanical soy candles made by local artisans.',
@@ -297,6 +301,7 @@ export function buildSeedData(): DatabaseSchema {
         ownerId: adminId,
         storeName: 'Brew & Bean Roasters',
         subdomain: 'brew-bean',
+        port: 40005,
         tagline: 'Small-batch specialty coffee & brewers',
         description:
           'Single-origin whole beans roasted every week alongside precision pour-over kettles and cold brew bottles.',
@@ -332,6 +337,7 @@ export function buildSeedData(): DatabaseSchema {
         ownerId: demoId,
         storeName: 'FitLife Supply',
         subdomain: 'fitlife',
+        port: 40006,
         tagline: 'Strength gear & clean daily nutrition',
         description:
           'Build your home gym with quick-lock dumbbells, resistance bands, duffel bags, and lab-tested protein blends.',
@@ -367,6 +373,7 @@ export function buildSeedData(): DatabaseSchema {
         ownerId: mayaId,
         storeName: 'BookWorm Corner',
         subdomain: 'bookworm',
+        port: 40007,
         tagline: 'Curated fiction, journals & reader gifts',
         description:
           'Independent online bookshop featuring bestselling novels, lay-flat leather journals, and cozy reading gift boxes.',

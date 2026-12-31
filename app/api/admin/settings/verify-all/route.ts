@@ -4,6 +4,7 @@ import { getEffectiveSettings } from '@/lib/settings';
 import { getSupabaseConfig } from '@/lib/supabase';
 import { getOAuthProviders, isProviderConfigured } from '@/lib/oauth';
 import { getCloudflareConfig, isCloudflareConfigured, cloudflareListZones } from '@/lib/cloudflare';
+import { getResendConfig, isResendConfigured } from '@/lib/resend';
 
 export const dynamic = 'force-dynamic';
 
@@ -128,6 +129,17 @@ export async function POST() {
         : (zones.error || 'Could not reach the Cloudflare API.'),
     });
   }
+
+  // ---- Resend Email ----
+  const rs = await getResendConfig();
+  checks.push({
+    group: 'Resend Email',
+    label: 'Resend Integration',
+    ok: isResendConfigured(rs),
+    detail: isResendConfigured(rs)
+      ? `Connected — sending from ${rs.fromName} <${rs.fromEmail}>.`
+      : 'Not configured. Add a Resend API key + from email for transactional mail.',
+  });
 
   // ---- SMTP ----
   checks.push({

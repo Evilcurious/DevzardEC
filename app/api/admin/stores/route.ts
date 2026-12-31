@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { requireAdmin } from '@/lib/auth';
 import { mutateDb, readDb } from '@/lib/db';
-import { RESERVED_SUBDOMAINS } from '@/lib/constants';
+import { RESERVED_SUBDOMAINS, nextStorePort } from '@/lib/constants';
 import { getTemplateById } from '@/lib/templates';
 import { isSafeHexColor, sanitizeSubdomain, sanitizeUrl, validateSubdomain } from '@/lib/security';
+import { cloudflareProvisionStoreDns } from '@/lib/cloudflare';
+import { getEffectiveSettings } from '@/lib/settings';
 import type { Product, Store } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -58,12 +60,15 @@ export async function POST(req: Request) {
     const ownerId = body.ownerId && db.users.some((u) => u.id === body.ownerId) ? String(body.ownerId) : adminUser.id;
     const now = new Date().toISOString();
     const storeId = `store-${crypto.randomUUID()}`;
+    // Pterodactyl-style: assign each website a unique port.
+    const port = nextStorePort(db.stores.map((s) => s.port).filter((p) => p > 0));
 
     const newStore: Store = {
       id: storeId,
       ownerId,
       storeName,
       subdomain,
+      port,
       tagline: String(body.tagline || 'Official store hosted on Devzard').trim().slice(0, 140),
       description: String(body.description || `${storeName} — launched by Devzard admin.`).trim().slice(0, 600),
       template: templateDef.id,
@@ -119,7 +124,24 @@ export async function POST(req: Request) {
       d.products.push(starterProduct);
     });
 
-    return NextResponse.json({ store: newStore }, { status: 201 });
+    // Auto-provision the store's subdomain DNS A record on Cloudflare (if configured).
+    let dnsResult: { provisioned: boolean; serverIp?: string; error?: string; reason?: string } = {
+      provisioned: false,
+      reason: 'Cloudflare not configured',
+    };
+    const cf = await getEffectiveSettings();
+    if (cf.cloudflareEnabled && cf.cloudflareApiToken && cf.cloudflareZoneId && cf.cloudflareZoneName) {
+      const r = await cloudflareProvisionStoreDns({
+        zoneId: cf.cloudflareZoneId,
+        zoneName: cf.cloudflareZoneName,
+        subdomain,
+      });
+      dnsResult = r.ok
+        ? { provisioned: true, serverIp: r.ip }
+        : { provisioned: false, error: r.error };
+    }
+
+    return NextResponse.json({ store: newStore, dns: dnsResult }, { status: 201 });
   } catch (err) {
     console.error('Admin create store error:', err);
     return NextResponse.json({ error: 'Failed to create store.' }, { status: 500 });

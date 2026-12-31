@@ -45,6 +45,11 @@ export function getDefaultSettings(): PlatformSettings {
     smtpPassword: process.env.SMTP_PASSWORD || '',
     smtpFromEmail: process.env.SMTP_FROM_EMAIL || '',
     smtpFromName: process.env.SMTP_FROM_NAME || 'Devzard',
+    // Resend Email (preferred modern transactional provider)
+    resendEnabled: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL),
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    resendFromEmail: process.env.RESEND_FROM_EMAIL || '',
+    resendFromName: process.env.RESEND_FROM_NAME || 'Devzard',
   };
 }
 
@@ -143,6 +148,10 @@ export async function getAdminSettingsView() {
       supabaseServiceRoleKeyPreview: maskSecret(s.supabaseServiceRoleKey),
       hasSmtpPassword: Boolean(s.smtpPassword),
       smtpPasswordPreview: s.smtpPassword ? `••••${s.smtpPassword.slice(-4)}` : '',
+      // Resend — mask the API key
+      resendApiKey: '',
+      hasResendApiKey: Boolean(s.resendApiKey),
+      resendApiKeyPreview: maskSecret(s.resendApiKey),
     },
     computed: {
       supabaseConfigured,
@@ -156,6 +165,7 @@ export async function getAdminSettingsView() {
       googleProviderEnabled: Boolean(s.supabaseGoogleEnabled),
       githubProviderEnabled: Boolean(s.supabaseGitHubEnabled),
       smtpConfigured: Boolean(s.smtpEnabled && s.smtpHost && s.smtpUser && s.smtpPassword),
+      resendConfigured: Boolean(s.resendEnabled && s.resendApiKey && s.resendFromEmail),
       cloudflareConfigured: Boolean(s.cloudflareEnabled && s.cloudflareApiToken),
       cloudflareZoneName: s.cloudflareZoneName || '',
       oauthConfiguredCount: (s.oauthProviders || []).filter(

@@ -202,3 +202,84 @@ export async function cloudflareUpsertDnsRecord(input: {
   }
   return { ok: true, record: res.data?.result };
 }
+
+/**
+ * Auto-provision a per-store subdomain DNS A record.
+ *
+ * When a store is created (or its subdomain changes), Devzard can automatically
+ * create a Cloudflare A record for `<subdomain>.<zone>` pointing at the server's
+ * public IP — so the store's domain resolves without manual DNS setup.
+ *
+ * The server IP is auto-detected from the VPS's public IP (via a lightweight
+ * metadata check) or can be supplied explicitly via `serverIp`.
+ */
+export async function cloudflareProvisionStoreDns(input: {
+  zoneId: string;
+  zoneName: string;
+  subdomain: string;
+  serverIp?: string;
+}): Promise<{ ok: boolean; record?: CloudflareDnsRecord; ip?: string; error?: string }> {
+  const cfg = await getCloudflareConfig();
+  if (!isCloudflareConfigured(cfg)) {
+    return { ok: false, error: 'Cloudflare is not configured.' };
+  }
+  if (!input.zoneId || !input.zoneName || !input.subdomain) {
+    return { ok: false, error: 'Zone and subdomain are required.' };
+  }
+
+  // Resolve the server's public IP. Try explicit input first, then auto-detect.
+  let serverIp = (input.serverIp || '').trim();
+  if (!serverIp) {
+    serverIp = await detectPublicIp();
+  }
+  if (!serverIp) {
+    return {
+      ok: false,
+      error:
+        'Could not determine the server public IP. Set the server IP in Platform Setup or ensure outbound HTTPS works so auto-detection can run.',
+    };
+  }
+
+  const recordName = `${input.subdomain}.${input.zoneName}`;
+  const result = await cloudflareUpsertDnsRecord({
+    zoneId: input.zoneId,
+    name: recordName,
+    type: 'A',
+    content: serverIp,
+    proxied: true,
+    ttl: 1,
+  });
+  if (!result.ok) {
+    return { ok: false, error: result.error };
+  }
+  return { ok: true, record: result.record, ip: serverIp };
+}
+
+/** Detect the server's public IP via a lightweight metadata endpoint. */
+export async function detectPublicIp(): Promise<string> {
+  const endpoints = [
+    'https://api.ipify.org',
+    'https://ifconfig.me/ip',
+    'https://icanhazip.com',
+  ];
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, { cache: 'no-store', redirect: 'follow' });
+      if (res.ok) {
+        const ip = (await res.text()).trim();
+        if (ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return ip;
+      }
+    } catch {
+      // try next
+    }
+  }
+  return '';
+}
+
+/** List all store subdomain DNS records (for the admin DNS table). */
+export async function cloudflareListStoreDnsRecords(
+  zoneId: string,
+  zoneName: string
+): Promise<{ ok: boolean; records: CloudflareDnsRecord[]; error?: string }> {
+  return cloudflareListDnsRecords(zoneId);
+}

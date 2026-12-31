@@ -50,6 +50,9 @@ In `.env`, set at minimum:
 | `DATA_DIR` | `./data` | Persisted JSON DB + uploads |
 | `COOKIE_SECURE` | `true` | When behind HTTPS |
 | `SUPABASE_URL` / `SUPABASE_ANON_KEY` | … | Open-source auth (email/OTP + optional OAuth) |
+| `RESEND_API_KEY` | `re_xxxxx` | Resend transactional email (recommended) |
+| `RESEND_FROM_EMAIL` | `noreply@devzard.online` | Resend sender address |
+| `STORE_PORT_RANGE_START` / `STORE_PORT_RANGE_END` | `40000` / `49999` | Pterodactyl-style per-website port range |
 
 ### 4. Build & run
 
@@ -101,6 +104,23 @@ Devzard's Admin Panel → **Platform Setup → Cloudflare** can also create the
 `*.domain` wildcard and per-store subdomain records automatically once you
 paste a Cloudflare API token (Zone:Edit permission).
 
+### 6b. Per-website ports (Pterodactyl-style)
+
+Each store is automatically assigned a **unique TCP port** (from the
+`STORE_PORT_RANGE_START`–`STORE_PORT_RANGE_END` range, default `40000`–`49999`).
+This works like a Pterodactyl panel: every website gets its own port so a
+reverse proxy can route its subdomain to the correct worker.
+
+- The port is stored on the store and shown in **Merchant → Domain & Launch**.
+- When **Cloudflare** is configured, Devzard **auto-creates the DNS A record**
+  for `<subdomain>.<domain>` → server public IP at store-creation time (no
+  manual DNS needed).
+- You can also provision DNS for an existing store from **Admin → Platform
+  Setup → Cloudflare → Provision Store DNS**.
+- The Caddyfile / nginx config routes all `*.domain` subdomains to the Devzard
+  app; the assigned port is metadata for multi-worker setups and per-store
+  reverse-proxy rules.
+
 ### 7. Configure auth & integrations
 
 Log in to the Admin Panel (`/admin`, using the seeded admin from `.env`),
@@ -111,8 +131,10 @@ open **Platform Setup**, and:
   Slack, GitLab, Bitbucket, Facebook, Twitter, or any OIDC IdP (Keycloak,
   Authentik, Zitadel, custom). Add each provider's Client ID / Secret and the
   redirect URI `{NEXT_PUBLIC_APP_URL}/api/auth/callback`.
+- **Resend Email** — paste a Resend API key + from email (recommended for
+  transactional mail). Click **Send Test Email** to verify.
 - **Cloudflare** — paste a DNS API token, verify, pick the zone, and create
-  the wildcard subdomain.
+  the wildcard subdomain. Per-store DNS is auto-created on store creation.
 - **Run All Verification Tests** to confirm everything is wired up.
 
 ### 8. Updates
