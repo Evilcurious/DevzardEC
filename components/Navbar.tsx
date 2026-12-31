@@ -13,6 +13,8 @@ import {
   Menu,
   X,
   BookOpen,
+  Settings,
+  ScrollText,
 } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { useToast } from './ToastProvider';
@@ -25,6 +27,9 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const isMerchant = Boolean(user && (user.isMerchant || user.role === 'admin'));
 
   const handleLogout = async () => {
     await logout();
@@ -38,7 +43,10 @@ export function Navbar() {
     return (
       <Link
         href={href}
-        onClick={() => setMenuOpen(false)}
+        onClick={() => {
+          setMenuOpen(false);
+          setSettingsOpen(false);
+        }}
         className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
           active
             ? 'bg-dz-accent text-dz-accent-fg shadow-sm'
@@ -77,8 +85,34 @@ export function Navbar() {
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-1 md:flex">
-          {navLink('/', 'Explore', Compass)}
-          {navLink('/templates', 'Templates', LayoutGrid)}
+          {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
+          <div className="relative">
+            <button
+              onClick={() => setSettingsOpen((o) => !o)}
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                settingsOpen
+                  ? 'bg-dz-accent text-dz-accent-fg shadow-sm'
+                  : 'text-dz-muted hover:bg-dz-elevated hover:text-dz-text'
+              }`}
+            >
+              <Settings className="h-4 w-4" />
+              Settings
+            </button>
+            {settingsOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setSettingsOpen(false)} />
+                <div className="absolute left-0 top-full z-50 mt-2 w-56 animate-fade-in rounded-2xl border border-dz-border bg-dz-surface p-2 shadow-xl">
+                  <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-dz-muted">
+                    Others
+                  </p>
+                  <div className="flex flex-col gap-0.5">
+                    {navLink('/', 'Explore', Compass)}
+                    {navLink('/templates', 'Templates', LayoutGrid)}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
           {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
             navLink('/merchant', 'Merchant Admin', Store)}
           {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
@@ -145,6 +179,10 @@ export function Navbar() {
       {menuOpen && (
         <div className="animate-fade-in border-t border-dz-border bg-dz-surface px-4 py-4 md:hidden">
           <div className="flex flex-col gap-1">
+            {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
+            <p className="px-1 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-dz-muted">
+              Others
+            </p>
             {navLink('/', 'Explore Stores', Compass)}
             {navLink('/templates', 'Templates', LayoutGrid)}
             {user && navLink('/account', 'My Account', UserIcon)}
