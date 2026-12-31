@@ -37,7 +37,20 @@ export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | '
 
 export type AdPlacement = 'explore' | 'storefront' | 'both';
 
-export type AuthProvider = 'local' | 'google' | 'github' | 'otp';
+export type AuthProvider =
+  | 'local'
+  | 'otp'
+  | 'google'
+  | 'github'
+  | 'apple'
+  | 'microsoft'
+  | 'discord'
+  | 'slack'
+  | 'gitlab'
+  | 'bitbucket'
+  | 'facebook'
+  | 'twitter'
+  | (string & {});
 
 export interface User {
   id: string;
@@ -194,6 +207,43 @@ export interface Relation {
   createdAt: string;
 }
 
+export type OAuthProviderKind = 'standard' | 'oidc';
+
+/**
+ * A single configurable OAuth 2.0 / OIDC sign-in provider. Standard
+ * providers ship with known endpoints; OIDC/custom providers let the admin
+ * point Devzard at any open-source identity provider (Keycloak, Authentik,
+ * Zitadel, ORY Hydra, generic OIDC, etc.).
+ */
+export interface OAuthProviderConfig {
+  id: string; // 'google', 'github', 'keycloak', ...
+  label: string; // 'Google'
+  kind: OAuthProviderKind;
+  enabled: boolean;
+  clientId: string;
+  clientSecret: string;
+  authorizeUrl: string;
+  tokenUrl: string;
+  userInfoUrl: string; // '' => rely on id_token (JWT)
+  secondaryEmailUrl: string; // optional fallback when userinfo omits email
+  scopes: string;
+  pkce: boolean;
+  idField: string;
+  emailField: string;
+  nameField: string;
+  avatarField: string;
+  color: string;
+}
+
+/** Cloudflare DNS / subdomain management configuration. */
+export interface CloudflareConfig {
+  enabled: boolean;
+  apiToken: string;
+  accountId: string;
+  zoneId: string;
+  zoneName: string;
+}
+
 export interface PlatformSettings {
   // General & Domain
   siteName: string;
@@ -220,6 +270,16 @@ export interface PlatformSettings {
   supabaseEmailPasswordEnabled: boolean;
   supabaseEmailSignupEnabled: boolean;
   supabaseEmailOtpEnabled: boolean;
+  // Generic OAuth 2.0 / OIDC Providers (Google, GitHub, Apple, Microsoft,
+  // Discord, Slack, GitLab, Bitbucket, Facebook, Twitter + custom/OIDC).
+  // Managed entirely from Admin Panel → Platform Setup.
+  oauthProviders: OAuthProviderConfig[];
+  // Cloudflare DNS / Subdomain Management
+  cloudflareEnabled: boolean;
+  cloudflareApiToken: string;
+  cloudflareAccountId: string;
+  cloudflareZoneId: string;
+  cloudflareZoneName: string;
   // Optional SMTP Email Setup
   smtpEnabled: boolean;
   smtpHost: string;

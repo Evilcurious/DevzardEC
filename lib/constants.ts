@@ -88,6 +88,28 @@ export function providerLabel(provider: AuthProviderKind | string | undefined): 
       return 'Google';
     case 'github':
       return 'GitHub';
+    case 'apple':
+      return 'Apple';
+    case 'microsoft':
+      return 'Microsoft';
+    case 'discord':
+      return 'Discord';
+    case 'slack':
+      return 'Slack';
+    case 'gitlab':
+      return 'GitLab';
+    case 'bitbucket':
+      return 'Bitbucket';
+    case 'facebook':
+      return 'Facebook';
+    case 'twitter':
+      return 'X (Twitter)';
+    case 'keycloak':
+      return 'Keycloak';
+    case 'authentik':
+      return 'Authentik';
+    case 'zitadel':
+      return 'Zitadel';
     case 'otp':
       return 'Email OTP';
     case 'local':

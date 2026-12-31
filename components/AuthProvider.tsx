@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { SafeUser } from '@/lib/types';
+import type { OAuthProviderPublic } from '@/lib/oauth';
 import { useTheme } from './ThemeProvider';
 
 export interface AuthProviderAvailability {
@@ -23,6 +24,7 @@ interface PublicPlatformConfig {
   maintenanceMessage: string;
   globalBannerEnabled: boolean;
   globalBannerText: string;
+  cloudflareConfigured: boolean;
   authProviders: AuthProviderAvailability;
 }
 
@@ -30,6 +32,7 @@ interface AuthContextValue {
   user: SafeUser | null;
   loading: boolean;
   authProviders: AuthProviderAvailability;
+  oauthProviders: OAuthProviderPublic[];
   platformConfig: PublicPlatformConfig | null;
   bookmarkedStoreIds: string[];
   likedStoreIds: string[];
@@ -53,6 +56,7 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: true,
   authProviders: EMPTY_PROVIDERS,
+  oauthProviders: [],
   platformConfig: null,
   bookmarkedStoreIds: [],
   likedStoreIds: [],
@@ -68,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SafeUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [authProviders, setAuthProviders] = useState<AuthProviderAvailability>(EMPTY_PROVIDERS);
+  const [oauthProviders, setOAuthProviders] = useState<OAuthProviderPublic[]>([]);
   const [platformConfig, setPlatformConfig] = useState<PublicPlatformConfig | null>(null);
   const [bookmarkedStoreIds, setBookmarkedStoreIds] = useState<string[]>([]);
   const [likedStoreIds, setLikedStoreIds] = useState<string[]>([]);
@@ -86,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuthProviders(
           data.authProviders || (data.platformConfig && data.platformConfig.authProviders) || EMPTY_PROVIDERS
         );
+        setOAuthProviders(Array.isArray(data.oauthProviders) ? data.oauthProviders : []);
         setPlatformConfig(data.platformConfig || null);
         setBookmarkedStoreIds(data.bookmarkedStoreIds || []);
         setLikedStoreIds(data.likedStoreIds || []);
@@ -118,6 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         authProviders,
+        oauthProviders,
         platformConfig,
         bookmarkedStoreIds,
         likedStoreIds,

@@ -9,7 +9,7 @@ Devzard is a self-hosted multi-tenant e-commerce platform built with **Next.js 1
 ## Features
 
 - **Explore Dashboard (`/`)** — Browse hosted stores, search, filter by category, sort by Trending / Most Liked / Most Bookmarked / Most Viewed / Newest, Featured spotlight, like & bookmark stores, and see active Devzard ads.
-- **Authentication (`/register`, `/login`)** — Supabase-backed **Google sign-in, GitHub sign-in**, and **email sign-up / sign-in with OTP verification** (a 6-digit code emailed to the user for email sign-up and for changing the account email), with a local email/password fallback for the seeded demo accounts. Secure `HttpOnly` sessions, scrypt password hashing.
+- **Authentication (`/register`, `/login`)** — Supabase open-source auth for **email sign-up / sign-in with OTP verification** (a 6-digit code emailed to the user for email sign-up and for changing the account email), with a local email/password fallback for the seeded demo accounts. **Plus a generic OAuth 2.0 / OIDC engine** supporting **Google, GitHub, Apple, Microsoft, Discord, Slack, GitLab, Bitbucket, Facebook, Twitter**, and any open-source identity provider (**Keycloak, Authentik, Zitadel, custom OIDC**) — all configured with Client ID/Secret + endpoints in the Admin Panel. PKCE-secured, `HttpOnly` sessions, scrypt password hashing.
 - **Account Management (`/account`)** — Edit username, email, bio, and profile picture (upload or URL); change password; switch platform theme (**White, Silver, Black, OLED**); view bookmarked & liked stores; one-click **Become a Merchant** free upgrade.
 - **Templates Gallery (`/templates`) & Template Maker Guide (`/template-maker` / [`TEMPLATE_MAKER.md`](./TEMPLATE_MAKER.md))** — Preview and launch dynamic templates (built-in **Bewelz E-commerce**, **Minimal Luxe**, **Tech Nova Grid**, plus any admin-uploaded preset or custom HTML/CSS templates). Full developer guide with placeholders reference, downloadable starter HTML/JSON files, and security checklist.
 - **Private Merchant Admin Dashboard (`/merchant`)** — Strictly restricted to the store owner (or Devzard admin):
@@ -65,6 +65,17 @@ On first startup, Devzard automatically seeds `./data/devzard.json` with sample 
 ---
 
 ## 2. How to Host on a VPS (Ubuntu + PM2 + Nginx)
+
+> **Fastest path:** run the automated setup script — it installs Docker, creates
+> `.env`, builds & starts the container, and offers Caddy or nginx with HTTPS:
+>
+> ```bash
+> sudo bash deploy/setup-vps.sh
+> ```
+>
+> Full step-by-step (Docker, reverse proxy, wildcard HTTPS, DNS, updates) is in
+> **[`deploy/README.md`](./deploy/README.md)**. The container is hardened
+> (non-root user, healthcheck at `/api/health`, persistent `./data` volume).
 
 ### Step A — Prepare the Server
 ```bash
@@ -223,6 +234,29 @@ Follow these steps to turn it on:
 7. **Or skip step 6**: open **Admin Panel → Platform Setup → Supabase Auth** and paste the URL + keys — changes apply live, no restart needed. Click **Verify Setup** to run diagnostics.
 
 The **"Setup Needed"** badge disappears automatically and Google, GitHub, and email-with-OTP sign-in / sign-up go live. Demo (local password) accounts keep working for the seeded admin and merchant accounts.
+
+### Beyond Supabase — Generic OAuth & Cloudflare (Admin Panel → Platform Setup)
+
+Devzard also ships a **generic OAuth 2.0 / OIDC engine** so you can add **any**
+identity provider without touching code, all from **Admin Panel → Platform
+Setup**:
+
+- **OAuth Providers** — toggle and configure **Google, GitHub, Apple, Microsoft,
+  Discord, Slack, GitLab, Bitbucket, Facebook, Twitter**, plus open-source
+  **Keycloak, Authentik, Zitadel** and **Custom OIDC**. For each, paste the
+  OAuth app **Client ID / Client Secret** (and the **Authorize / Token / UserInfo
+  URLs** for OIDC providers), set scopes, and it appears on `/login` & `/register`
+  instantly. Google/GitHub also fall back to Supabase-hosted OAuth when no Client
+  ID is set, so existing setups keep working.
+- **Cloudflare DNS & Subdomains** — paste a Cloudflare API token (Zone:Edit),
+  verify the connection, pick your zone, and Devzard can create the wildcard
+  (`*.domain`) and per-store subdomain records that power multi-tenant stores —
+  no manual DNS edits.
+- **Run All Verification Tests** — one click runs Supabase, every OAuth provider,
+  Cloudflare, SMTP, and domain/redirect checks and reports exactly what needs attention.
+
+Every secret (Supabase keys, OAuth client secrets, Cloudflare token, SMTP
+password) is masked on all reads and stored only server-side.
 
 ---
 

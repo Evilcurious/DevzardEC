@@ -3,8 +3,94 @@ import { requireAdmin } from '@/lib/auth';
 import { mutateDb } from '@/lib/db';
 import { getAdminSettingsView, getEffectiveSettings } from '@/lib/settings';
 import { isValidEmail } from '@/lib/security';
+import { OAUTH_PROVIDER_PRESETS, getPreset, resolveProvider } from '@/lib/oauth-presets';
+import type { OAuthProviderConfig } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Normalize the submitted OAuth provider list: merge each provider with its
+ * preset defaults (so endpoints/fields are never blanked out), preserve saved
+ * client secrets when the client sends an empty string (masked), and drop any
+ * provider that is not a known preset and is incomplete.
+ */
+function sanitizeOAuthProviders(
+  submitted: unknown,
+  current: OAuthProviderConfig[]
+): OAuthProviderConfig[] {
+  if (!Array.isArray(submitted)) return current;
+
+  const currentById = new Map(current.map((p) => [p.id, p]));
+  const result: OAuthProviderConfig[] = [];
+
+  for (const raw of submitted) {
+    if (!raw || typeof raw !== 'object') continue;
+    const p = raw as Record<string, unknown>;
+    const id = String(p.id || '').trim();
+    if (!id) continue;
+
+    const preset = getPreset(id);
+    if (!preset) {
+      // Custom (non-preset) provider — keep as submitted if it has endpoints.
+      const authorizeUrl = String(p.authorizeUrl || '').trim();
+      const tokenUrl = String(p.tokenUrl || '').trim();
+      if (!authorizeUrl || !tokenUrl) continue;
+      result.push({
+        id,
+        label: String(p.label || id).trim().slice(0, 40),
+        kind: 'oidc',
+        enabled: Boolean(p.enabled),
+        clientId: String(p.clientId || '').trim(),
+        clientSecret:
+          typeof p.clientSecret === 'string' && p.clientSecret.trim()
+            ? p.clientSecret.trim()
+            : String(currentById.get(id)?.clientSecret || ''),
+        authorizeUrl,
+        tokenUrl,
+        userInfoUrl: String(p.userInfoUrl || '').trim(),
+        secondaryEmailUrl: String(p.secondaryEmailUrl || '').trim(),
+        scopes: String(p.scopes || '').trim(),
+        pkce: p.pkce !== false,
+        idField: String(p.idField || 'sub').trim(),
+        emailField: String(p.emailField || 'email').trim(),
+        nameField: String(p.nameField || 'name').trim(),
+        avatarField: String(p.avatarField || 'picture').trim(),
+        color: String(p.color || '#64748B').trim(),
+      });
+      continue;
+    }
+
+    const existing = currentById.get(id);
+    const merged = resolveProvider(
+      {
+        id,
+        label: preset.label,
+        kind: preset.kind,
+        enabled: Boolean(p.enabled),
+        clientId: String(p.clientId || '').trim(),
+        clientSecret:
+          typeof p.clientSecret === 'string' && p.clientSecret.trim()
+            ? p.clientSecret.trim()
+            : String(existing?.clientSecret || ''),
+        authorizeUrl: String(p.authorizeUrl || '').trim(),
+        tokenUrl: String(p.tokenUrl || '').trim(),
+        userInfoUrl: String(p.userInfoUrl ?? preset.userInfoUrl ?? '').trim(),
+        secondaryEmailUrl: String(p.secondaryEmailUrl ?? preset.secondaryEmailUrl ?? '').trim(),
+        scopes: String(p.scopes ?? preset.scopes ?? '').trim(),
+        pkce: p.pkce !== false,
+        idField: String(p.idField || preset.idField).trim(),
+        emailField: String(p.emailField || preset.emailField).trim(),
+        nameField: String(p.nameField || preset.nameField).trim(),
+        avatarField: String(p.avatarField ?? preset.avatarField ?? '').trim(),
+        color: preset.color,
+      },
+      preset
+    );
+    result.push(merged);
+  }
+
+  return result;
+}
 
 export async function GET() {
   const { error } = await requireAdmin();
@@ -122,6 +208,18 @@ export async function PATCH(req: Request) {
       smtpPassword: nextSmtpPassword,
       smtpFromEmail: String(body.smtpFromEmail ?? current.smtpFromEmail).trim(),
       smtpFromName: String(body.smtpFromName ?? current.smtpFromName).trim().slice(0, 60) || 'Devzard',
+      // Generic OAuth / OIDC providers
+      oauthProviders: sanitizeOAuthProviders(body.oauthProviders, current.oauthProviders || []),
+      // Cloudflare DNS / subdomain management
+      cloudflareEnabled: bool(body.cloudflareEnabled, current.cloudflareEnabled),
+      cloudflareAccountId: String(body.cloudflareAccountId ?? current.cloudflareAccountId).trim(),
+      cloudflareZoneId: String(body.cloudflareZoneId ?? current.cloudflareZoneId).trim(),
+      cloudflareZoneName: String(body.cloudflareZoneName ?? current.cloudflareZoneName).trim(),
+      cloudflareApiToken: body.clearCloudflareApiToken
+        ? ''
+        : typeof body.cloudflareApiToken === 'string' && body.cloudflareApiToken.trim().length > 0
+        ? body.cloudflareApiToken.trim()
+        : current.cloudflareApiToken,
       updatedAt: new Date().toISOString(),
     };
 

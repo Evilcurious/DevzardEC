@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getPublicPlatformConfig } from '@/lib/settings';
 import { getAuthProviderAvailability } from '@/lib/supabase';
+import { getPublicOAuthProviders } from '@/lib/oauth';
 import { readDb } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -10,11 +11,13 @@ export async function GET() {
   const user = await getCurrentUser();
   const platformConfig = await getPublicPlatformConfig();
   const authProviders = await getAuthProviderAvailability();
+  const oauthProviders = await getPublicOAuthProviders();
 
   if (!user) {
     return NextResponse.json({
       user: null,
       authProviders,
+      oauthProviders,
       platformConfig,
       bookmarkedStoreIds: [],
       likedStoreIds: [],
@@ -31,6 +34,7 @@ export async function GET() {
   return NextResponse.json({
     user,
     authProviders,
+    oauthProviders,
     platformConfig,
     bookmarkedStoreIds,
     likedStoreIds,

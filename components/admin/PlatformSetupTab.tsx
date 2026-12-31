@@ -17,8 +17,34 @@ import {
   RefreshCw,
   ExternalLink,
   Database,
+  Cloud,
+  KeyRound,
+  Plus,
 } from 'lucide-react';
 import { useToast } from '@/components/ToastProvider';
+import { OAUTH_PROVIDER_PRESETS } from '@/lib/oauth-presets';
+
+interface OAuthProviderPayload {
+  id: string;
+  label: string;
+  kind: string;
+  enabled: boolean;
+  clientId: string;
+  clientSecret: string;
+  hasClientSecret?: boolean;
+  clientSecretPreview?: string;
+  authorizeUrl: string;
+  tokenUrl: string;
+  userInfoUrl: string;
+  secondaryEmailUrl: string;
+  scopes: string;
+  pkce: boolean;
+  idField: string;
+  emailField: string;
+  nameField: string;
+  avatarField: string;
+  color: string;
+}
 
 interface AdminSettingsPayload {
   siteName: string;
@@ -46,6 +72,14 @@ interface AdminSettingsPayload {
   supabaseEmailPasswordEnabled: boolean;
   supabaseEmailSignupEnabled: boolean;
   supabaseEmailOtpEnabled: boolean;
+  oauthProviders: OAuthProviderPayload[];
+  cloudflareEnabled: boolean;
+  cloudflareApiToken: string;
+  hasCloudflareApiToken?: boolean;
+  cloudflareApiTokenPreview?: string;
+  cloudflareAccountId: string;
+  cloudflareZoneId: string;
+  cloudflareZoneName: string;
   smtpEnabled: boolean;
   smtpHost: string;
   smtpPort: number;
@@ -66,6 +100,9 @@ interface ComputedInfo {
   googleProviderEnabled: boolean;
   githubProviderEnabled: boolean;
   smtpConfigured: boolean;
+  cloudflareConfigured: boolean;
+  cloudflareZoneName: string;
+  oauthConfiguredCount: number;
   totalUsers: number;
   totalStores: number;
   totalTemplates: number;
@@ -90,6 +127,20 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
   const [showAnonKey, setShowAnonKey] = useState(false);
   const [showServiceRoleKey, setShowServiceRoleKey] = useState(false);
   const [showSmtpPass, setShowSmtpPass] = useState(false);
+  const [showCloudflareToken, setShowCloudflareToken] = useState(false);
+  const [testingCloudflare, setTestingCloudflare] = useState(false);
+  const [cloudflareChecks, setCloudflareChecks] = useState<DiagnosticCheck[] | null>(null);
+  const [cloudflareZones, setCloudflareZones] = useState<{ id: string; name: string }[]>([]);
+  const [verifyingAll, setVerifyingAll] = useState(false);
+  const [verifyAllResult, setVerifyAllResult] = useState<{
+    ok: boolean;
+    groups: string[];
+    checks: Array<DiagnosticCheck & { group: string }>;
+  } | null>(null);
+  const [dnsRecords, setDnsRecords] = useState<
+    Array<{ id: string; type: string; name: string; content: string; proxied: boolean }>
+  >([]);
+  const [dnsBusy, setDnsBusy] = useState(false);
 
   const [form, setForm] = useState<AdminSettingsPayload | null>(null);
   const [computed, setComputed] = useState<ComputedInfo | null>(null);
@@ -166,20 +217,24 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
     }
   };
 
-  const handleClearSecret = async (target: 'supabaseAnon' | 'supabaseService' | 'smtp') => {
+  const handleClearSecret = async (target: 'supabaseAnon' | 'supabaseService' | 'smtp' | 'cloudflare') => {
     const message =
       target === 'supabaseAnon'
         ? 'Remove the saved Supabase Anon Key?'
         : target === 'supabaseService'
         ? 'Remove the saved Supabase Service Role Key?'
-        : 'Remove the saved SMTP password?';
+        : target === 'smtp'
+        ? 'Remove the saved SMTP password?'
+        : 'Remove the saved Cloudflare API Token?';
     if (!confirm(message)) return;
     const payload =
       target === 'supabaseAnon'
         ? { clearSupabaseAnonKey: true }
         : target === 'supabaseService'
         ? { clearSupabaseServiceRoleKey: true }
-        : { clearSmtpPassword: true };
+        : target === 'smtp'
+        ? { clearSmtpPassword: true }
+        : { clearCloudflareApiToken: true };
     const res = await fetch('/api/admin/settings', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -190,6 +245,98 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
       setForm(data.settings);
       setComputed(data.computed);
       toast('Secret cleared.', 'info');
+    }
+  };
+
+  const handleClearOAuthSecret = async (providerId: string) => {
+    if (!form) return;
+    if (!confirm('Remove the saved Client Secret for this provider?')) return;
+    const payload = {
+      oauthProviders: (form.oauthProviders || []).map((p) =>
+        p.id === providerId ? { ...p, clientSecret: '' } : p
+      ),
+    };
+    const res = await fetch('/api/admin/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setForm(data.settings);
+      setComputed(data.computed);
+      toast('Provider secret cleared.', 'info');
+    }
+  };
+
+  const handleTestCloudflare = async () => {
+    setTestingCloudflare(true);
+    setCloudflareChecks(null);
+    setCloudflareZones([]);
+    try {
+      const res = await fetch('/api/admin/settings/test-cloudflare', { method: 'POST' });
+      const data = await res.json();
+      if (Array.isArray(data.checks)) {
+        setCloudflareChecks(data.checks);
+        if (Array.isArray(data.zones)) setCloudflareZones(data.zones);
+        toast(
+          data.ok ? 'Cloudflare connection looks good!' : 'Cloudflare needs attention — see checks.',
+          data.ok ? 'success' : 'info'
+        );
+      } else {
+        toast(data.error || 'Cloudflare test failed.', 'error');
+      }
+    } finally {
+      setTestingCloudflare(false);
+    }
+  };
+
+  const handleVerifyAll = async () => {
+    setVerifyingAll(true);
+    setVerifyAllResult(null);
+    try {
+      const res = await fetch('/api/admin/settings/verify-all', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        setVerifyAllResult(data);
+        toast(
+          data.ok ? 'All platform checks passed!' : 'Some platform checks need attention.',
+          data.ok ? 'success' : 'info'
+        );
+      } else {
+        toast(data.error || 'Verification failed.', 'error');
+      }
+    } finally {
+      setVerifyingAll(false);
+    }
+  };
+
+  const handleCloudflareDns = async (action: 'list' | 'upsert', payload?: Record<string, unknown>) => {
+    if (!form) return;
+    setDnsBusy(true);
+    try {
+      const res = await fetch('/api/admin/cloudflare/dns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          zoneId: form.cloudflareZoneId,
+          ...payload,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || 'Cloudflare DNS action failed.', 'error');
+        return;
+      }
+      if (action === 'list') {
+        setDnsRecords(data.records || []);
+      } else {
+        toast('DNS record saved on Cloudflare.', 'success');
+        await handleCloudflareDns('list');
+      }
+    } finally {
+      setDnsBusy(false);
     }
   };
 
@@ -246,10 +393,24 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
             sub: `Source: ${computed.supabaseSource === 'admin_panel' ? 'Admin Panel' : computed.supabaseSource === 'env' ? '.env' : 'Not set'}`,
           },
           {
+            label: 'OAuth Providers',
+            ok: computed.oauthConfiguredCount > 0,
+            value: `${computed.oauthConfiguredCount} configured`,
+            sub: 'Google, GitHub, Apple, OIDC & more',
+          },
+          {
+            label: 'Cloudflare',
+            ok: computed.cloudflareConfigured,
+            value: computed.cloudflareConfigured ? 'Connected' : 'Optional / Off',
+            sub: computed.cloudflareZoneName
+              ? `Zone: ${computed.cloudflareZoneName}`
+              : 'Manage DNS & subdomains',
+          },
+          {
             label: 'User Sign-Ups',
             ok: form.registrationEnabled,
             value: form.registrationEnabled ? 'Open' : 'Paused',
-            sub: `${computed.totalUsers} total users`,
+            sub: `${computed.totalUsers} total users · ${computed.totalStores} stores`,
           },
           {
             label: 'Merchant Upgrades',
@@ -262,6 +423,12 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
             ok: computed.smtpConfigured,
             value: computed.smtpConfigured ? 'Configured' : 'Optional / Off',
             sub: computed.storageMode,
+          },
+          {
+            label: 'Templates',
+            ok: computed.activeTemplates > 0,
+            value: `${computed.activeTemplates} active`,
+            sub: `${computed.totalTemplates} total`,
           },
         ].map((item) => (
           <div key={item.label} className="card-surface p-4">
@@ -287,11 +454,55 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
             Configure Supabase Auth (Google, GitHub, email &amp; OTP), domain URLs, platform rules, announcement banners, and SMTP directly from the website — no code editing required.
           </p>
         </div>
-        <button type="submit" disabled={saving} className="btn-primary text-xs">
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Save All Settings
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleVerifyAll}
+            disabled={verifyingAll}
+            className="btn-secondary text-xs"
+          >
+            {verifyingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+            Run All Verification Tests
+          </button>
+          <button type="submit" disabled={saving} className="btn-primary text-xs">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Save All Settings
+          </button>
+        </div>
       </div>
+
+      {verifyAllResult && (
+        <div className="card-surface space-y-3 p-5 sm:p-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-extrabold text-dz-text">Full Platform Verification</h3>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                verifyAllResult.ok
+                  ? 'bg-emerald-500/15 text-emerald-500'
+                  : 'bg-amber-500/15 text-amber-500'
+              }`}
+            >
+              {verifyAllResult.ok ? 'All Passed' : 'Issues Found'}
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {verifyAllResult.checks.map((c, i) => (
+              <div key={i} className="flex items-start gap-2 rounded-lg border border-dz-border bg-dz-elevated/50 p-2.5 text-xs">
+                {c.ok ? (
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                ) : (
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                )}
+                <div>
+                  <span className="font-bold text-dz-text">{c.label}</span>
+                  <span className="ml-1 text-[10px] uppercase tracking-wide text-dz-dim">({c.group})</span>
+                  <p className="mt-0.5 text-dz-muted">{c.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 1. Supabase Authentication (Google / GitHub / Email + OTP) */}
       <section className="card-surface space-y-5 p-5 sm:p-6">
@@ -529,6 +740,262 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
         )}
       </section>
 
+      {/* 1b. OAuth 2.0 / OIDC Providers */}
+      <section className="card-surface space-y-5 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-dz-border pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-dz-border bg-dz-elevated">
+              <KeyRound className="h-5 w-5 text-sky-500" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-dz-text">
+                OAuth 2.0 / OIDC Sign-In Providers
+              </h3>
+              <p className="text-xs text-dz-muted">
+                Enable Google, GitHub, Apple, Microsoft, Discord, Slack, GitLab, Bitbucket, Facebook, Twitter,
+                or any open-source identity provider (Keycloak, Authentik, Zitadel, custom OIDC). Fill in the
+                OAuth app credentials from each provider and they appear on the login &amp; register pages.
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full border border-dz-border bg-dz-elevated px-2.5 py-1 text-[11px] font-bold text-dz-muted">
+            {computed.oauthConfiguredCount} provider(s) configured
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {form.oauthProviders.map((p) => {
+            const isPreset = OAUTH_PROVIDER_PRESETS.some((preset) => preset.id === p.id);
+            return (
+              <div
+                key={p.id}
+                className="rounded-xl border border-dz-border bg-dz-elevated/40 p-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-extrabold uppercase"
+                      style={{ backgroundColor: `${p.color}22`, color: p.color }}
+                    >
+                      {p.label.charAt(0)}
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-dz-text">{p.label}</p>
+                      <p className="text-[11px] text-dz-muted">
+                        {p.id} · {p.kind === 'oidc' ? 'OIDC / custom' : 'Standard OAuth2'}
+                        {computed.supabaseConfigured && (p.id === 'google' || p.id === 'github')
+                          ? ' · falls back to Supabase when no Client ID'
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <Toggle
+                    checked={p.enabled}
+                    onChange={(v) =>
+                      setForm({
+                        ...form,
+                        oauthProviders: form.oauthProviders.map((x) =>
+                          x.id === p.id ? { ...x, enabled: v } : x
+                        ),
+                      })
+                    }
+                    label=""
+                    desc=""
+                  />
+                </div>
+
+                {p.enabled && (
+                  <div className="mt-3 grid gap-3 md:grid-cols-2">
+                    <div className="space-y-3">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-dz-muted">
+                          Client ID
+                        </label>
+                        <input
+                          value={p.clientId}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              oauthProviders: form.oauthProviders.map((x) =>
+                                x.id === p.id ? { ...x, clientId: e.target.value } : x
+                              ),
+                            })
+                          }
+                          placeholder="e.g. 1234567890-abc.apps.googleusercontent.com"
+                          className="input-field font-mono text-xs"
+                        />
+                      </div>
+                      <div>
+                        <div className="mb-1 flex items-center justify-between">
+                          <label className="text-[11px] font-semibold text-dz-muted">
+                            Client Secret
+                            {p.hasClientSecret && (
+                              <span className="font-mono text-emerald-500">
+                                {' '}({p.clientSecretPreview} saved)
+                              </span>
+                            )}
+                          </label>
+                          {p.hasClientSecret && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleClearOAuthSecret(p.id)
+                              }
+                              className="text-[10px] font-semibold text-rose-500 hover:underline"
+                            >
+                              Clear saved
+                            </button>
+                          )}
+                        </div>
+                        <div className="relative">
+                          <input
+                            type={showCloudflareToken ? 'text' : 'password'}
+                            value={p.clientSecret}
+                            onChange={(e) =>
+                              setForm({
+                                ...form,
+                                oauthProviders: form.oauthProviders.map((x) =>
+                                  x.id === p.id ? { ...x, clientSecret: e.target.value } : x
+                                ),
+                              })
+                            }
+                            placeholder={p.hasClientSecret ? 'Leave blank to keep saved' : 'Client secret'}
+                            className="input-field pr-9 font-mono text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowCloudflareToken((s) => !s)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-dz-muted hover:text-dz-text"
+                            aria-label="Toggle secret visibility"
+                          >
+                            {showCloudflareToken ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-dz-muted">Scopes</label>
+                        <input
+                          value={p.scopes}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              oauthProviders: form.oauthProviders.map((x) =>
+                                x.id === p.id ? { ...x, scopes: e.target.value } : x
+                              ),
+                            })
+                          }
+                          placeholder="openid email profile"
+                          className="input-field font-mono text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      {p.kind === 'oidc' || !isPreset ? (
+                        <>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-dz-muted">
+                              Authorize URL
+                            </label>
+                            <input
+                              value={p.authorizeUrl}
+                              onChange={(e) =>
+                                setForm({
+                                  ...form,
+                                  oauthProviders: form.oauthProviders.map((x) =>
+                                    x.id === p.id ? { ...x, authorizeUrl: e.target.value } : x
+                                  ),
+                                })
+                              }
+                              placeholder="https://idp.example.com/oauth2/authorize"
+                              className="input-field font-mono text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-dz-muted">
+                              Token URL
+                            </label>
+                            <input
+                              value={p.tokenUrl}
+                              onChange={(e) =>
+                                setForm({
+                                  ...form,
+                                  oauthProviders: form.oauthProviders.map((x) =>
+                                    x.id === p.id ? { ...x, tokenUrl: e.target.value } : x
+                                  ),
+                                })
+                              }
+                              placeholder="https://idp.example.com/oauth2/token"
+                              className="input-field font-mono text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-dz-muted">
+                              UserInfo URL (optional — uses id_token if blank)
+                            </label>
+                            <input
+                              value={p.userInfoUrl}
+                              onChange={(e) =>
+                                setForm({
+                                  ...form,
+                                  oauthProviders: form.oauthProviders.map((x) =>
+                                    x.id === p.id ? { ...x, userInfoUrl: e.target.value } : x
+                                  ),
+                                })
+                              }
+                              placeholder="https://idp.example.com/userinfo"
+                              className="input-field font-mono text-xs"
+                            />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="rounded-lg border border-dz-border bg-dz-bg/40 p-2.5 text-[11px] text-dz-muted">
+                          <p className="font-bold text-dz-text">Endpoints (auto)</p>
+                          <p className="mt-1 font-mono">{p.authorizeUrl}</p>
+                          <p className="mt-1 font-mono">{p.tokenUrl}</p>
+                        </div>
+                      )}
+                      <label className="flex items-center gap-2 text-[11px] font-semibold text-dz-text">
+                        <input
+                          type="checkbox"
+                          checked={p.pkce}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              oauthProviders: form.oauthProviders.map((x) =>
+                                x.id === p.id ? { ...x, pkce: e.target.checked } : x
+                              ),
+                            })
+                          }
+                          className="accent-sky-500"
+                        />
+                        Use PKCE (recommended)
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="rounded-xl border border-dz-border bg-dz-elevated/60 p-4 text-[11px] leading-relaxed text-dz-muted">
+          <p className="font-bold text-dz-text">How to add provider credentials</p>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-4">
+            <li>
+              Create an OAuth app in the provider's developer console and set the <b>redirect URI</b> to{' '}
+              <code className="font-mono text-dz-text">{computed.supabaseRedirectUri}</code>.
+            </li>
+            <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the fields above and enable the toggle.</li>
+            <li>
+              For OIDC / open-source IdPs (Keycloak, Authentik, Zitadel), also fill in the Authorize, Token and
+              (optional) UserInfo URLs.
+            </li>
+            <li>Click <b>Save All Settings</b> — the button appears on /login and /register instantly.</li>
+          </ol>
+        </div>
+      </section>
+
       {/* 2. Domain & General Setup */}
       <section className="card-surface space-y-4 p-5 sm:p-6">
         <div className="flex items-center gap-2.5 border-b border-dz-border pb-3">
@@ -759,6 +1226,254 @@ export function PlatformSetupTab({ onSaved }: { onSaved?: () => void }) {
             />
           </div>
         </div>
+      </section>
+
+      {/* 4b. Cloudflare DNS & Subdomains */}
+      <section className="card-surface space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-dz-border pb-3">
+          <div className="flex items-center gap-2.5">
+            <Cloud className="h-5 w-5 text-sky-500" />
+            <div>
+              <h3 className="text-base font-extrabold text-dz-text">
+                Cloudflare DNS &amp; Subdomain Management
+              </h3>
+              <p className="text-xs text-dz-muted">
+                Grant Devzard a Cloudflare API token to verify the zone, list DNS records, and auto-create the
+                wildcard / per-store subdomain records that power multi-tenant storefronts.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="https://dash.cloudflare.com/profile/api-tokens"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary py-1.5 text-xs"
+            >
+              Cloudflare Tokens <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <button
+              type="button"
+              onClick={handleTestCloudflare}
+              disabled={testingCloudflare}
+              className="btn-secondary py-1.5 text-xs"
+            >
+              {testingCloudflare ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              Verify Connection
+            </button>
+          </div>
+        </div>
+
+        <Toggle
+          checked={form.cloudflareEnabled}
+          onChange={(v) => setForm({ ...form, cloudflareEnabled: v })}
+          label="Enable Cloudflare Integration"
+          desc="Allows Devzard to read zones and manage DNS/subdomain records via the Cloudflare API."
+        />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-semibold text-dz-muted">
+                Cloudflare API Token
+                {form.hasCloudflareApiToken && (
+                  <span className="font-mono text-emerald-500">
+                    {' '}({form.cloudflareApiTokenPreview} saved)
+                  </span>
+                )}
+              </label>
+              {form.hasCloudflareApiToken && (
+                <button
+                  type="button"
+                  onClick={() => handleClearSecret('cloudflare')}
+                  className="text-[11px] font-semibold text-rose-500 hover:underline"
+                >
+                  Clear saved
+                </button>
+              )}
+            </div>
+            <div className="relative">
+              <input
+                type={showCloudflareToken ? 'text' : 'password'}
+                value={form.cloudflareApiToken}
+                onChange={(e) => setForm({ ...form, cloudflareApiToken: e.target.value })}
+                placeholder={form.hasCloudflareApiToken ? 'Leave blank to keep saved token' : 'Cloudflare API token'}
+                className="input-field pr-10 font-mono text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCloudflareToken((s) => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-dz-muted hover:text-dz-text"
+                aria-label="Toggle token visibility"
+              >
+                {showCloudflareToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-dz-muted">Account ID</label>
+            <input
+              value={form.cloudflareAccountId}
+              onChange={(e) => setForm({ ...form, cloudflareAccountId: e.target.value })}
+              placeholder="optional"
+              className="input-field font-mono text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-dz-muted">Zone ID</label>
+            <input
+              value={form.cloudflareZoneId}
+              onChange={(e) => setForm({ ...form, cloudflareZoneId: e.target.value })}
+              placeholder="auto after verify"
+              className="input-field font-mono text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-dz-muted">Zone Name</label>
+            <input
+              value={form.cloudflareZoneName}
+              onChange={(e) => setForm({ ...form, cloudflareZoneName: e.target.value })}
+              placeholder="devzard.online"
+              className="input-field font-mono text-xs"
+            />
+          </div>
+        </div>
+
+        {cloudflareZones.length > 0 && (
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-dz-muted">Select Zone</label>
+            <select
+              value={form.cloudflareZoneId}
+              onChange={(e) => {
+                const zone = cloudflareZones.find((z) => z.id === e.target.value);
+                setForm({
+                  ...form,
+                  cloudflareZoneId: e.target.value,
+                  cloudflareZoneName: zone?.name || form.cloudflareZoneName,
+                });
+              }}
+              className="input-field font-mono text-xs"
+            >
+              <option value="">— pick a zone —</option>
+              {cloudflareZones.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {cloudflareChecks && (
+          <div className="space-y-2 rounded-xl border border-dz-border bg-dz-elevated/60 p-4">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-dz-text">
+              Cloudflare Diagnostic Checks
+            </p>
+            {cloudflareChecks.map((c) => (
+              <div key={c.label} className="flex items-start gap-2 text-xs">
+                {c.ok ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                ) : (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                )}
+                <div>
+                  <span className="font-bold text-dz-text">{c.label}:</span>{' '}
+                  <span className="text-dz-muted">{c.detail}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {form.cloudflareEnabled && form.cloudflareZoneId && (
+          <div className="space-y-3 rounded-xl border border-dz-border bg-dz-elevated/40 p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-dz-text">
+                DNS Records · {form.cloudflareZoneName || form.cloudflareZoneId}
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleCloudflareDns('list')}
+                disabled={dnsBusy}
+                className="btn-secondary py-1 text-[11px]"
+              >
+                {dnsBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                Refresh
+              </button>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() =>
+                  void handleCloudflareDns('upsert', {
+                    name: `*.${form.rootDomain || 'devzard.online'}`,
+                    type: 'CNAME',
+                    content: '',
+                    proxied: true,
+                  })
+                }
+                disabled={dnsBusy}
+                className="btn-secondary py-2 text-[11px]"
+              >
+                <Plus className="h-3.5 w-3.5" /> Create wildcard subdomain
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void handleCloudflareDns('upsert', {
+                    name: `app.${form.rootDomain || 'devzard.online'}`,
+                    type: 'CNAME',
+                    content: '',
+                    proxied: true,
+                  })
+                }
+                disabled={dnsBusy}
+                className="btn-secondary py-2 text-[11px]"
+              >
+                <Plus className="h-3.5 w-3.5" /> Create app subdomain
+              </button>
+            </div>
+
+            {dnsRecords.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[11px]">
+                  <thead className="font-bold uppercase text-dz-muted">
+                    <tr>
+                      <th className="py-1.5">Name</th>
+                      <th className="py-1.5">Type</th>
+                      <th className="py-1.5">Content</th>
+                      <th className="py-1.5">Proxy</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dnsRecords.map((r) => (
+                      <tr key={r.id} className="border-t border-dz-border">
+                        <td className="py-1.5 font-mono text-dz-text">{r.name}</td>
+                        <td className="py-1.5 text-dz-muted">{r.type}</td>
+                        <td className="py-1.5 font-mono text-dz-muted">{r.content}</td>
+                        <td className="py-1.5">
+                          {r.proxied ? (
+                            <span className="text-emerald-500">Proxied</span>
+                          ) : (
+                            <span className="text-dz-dim">DNS only</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-[11px] text-dz-muted">
+                No DNS records loaded. Click Refresh to list records for this zone.
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* 5. Environment & Storage Info */}

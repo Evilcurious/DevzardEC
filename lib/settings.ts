@@ -1,6 +1,7 @@
 import type { PlatformSettings } from './types';
 import { APP_URL, ROOT_DOMAIN } from './constants';
 import { readDb } from './db';
+import { buildDefaultProviders } from './oauth-presets';
 
 export function getDefaultSettings(): PlatformSettings {
   return {
@@ -28,6 +29,14 @@ export function getDefaultSettings(): PlatformSettings {
     supabaseEmailPasswordEnabled: true,
     supabaseEmailSignupEnabled: true,
     supabaseEmailOtpEnabled: true,
+    // Generic OAuth 2.0 / OIDC providers (managed in Admin Panel).
+    oauthProviders: buildDefaultProviders(),
+    // Cloudflare DNS / subdomain management.
+    cloudflareEnabled: false,
+    cloudflareApiToken: process.env.CLOUDFLARE_API_TOKEN || '',
+    cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID || '',
+    cloudflareZoneId: process.env.CLOUDFLARE_ZONE_ID || '',
+    cloudflareZoneName: process.env.CLOUDFLARE_ZONE_NAME || '',
     smtpEnabled: false,
     smtpHost: process.env.SMTP_HOST || '',
     smtpPort: Number(process.env.SMTP_PORT) || 587,
@@ -81,6 +90,7 @@ export async function getPublicPlatformConfig() {
     maintenanceMessage: s.maintenanceMessage || '',
     globalBannerEnabled: Boolean(s.globalBannerEnabled && s.globalBannerText.trim()),
     globalBannerText: s.globalBannerText || '',
+    cloudflareConfigured: Boolean(s.cloudflareEnabled && s.cloudflareApiToken),
     authProviders: {
       configured,
       google: configured && Boolean(s.supabaseGoogleEnabled),
@@ -112,6 +122,16 @@ export async function getAdminSettingsView() {
       supabaseAnonKey: '',
       supabaseServiceRoleKey: '',
       smtpPassword: '',
+      // Mask OAuth provider client secrets before sending to the client.
+      oauthProviders: (s.oauthProviders || []).map((p) => ({
+        ...p,
+        clientSecret: '',
+        hasClientSecret: Boolean(p.clientSecret),
+        clientSecretPreview: p.clientSecret ? maskSecret(p.clientSecret) : '',
+      })),
+      cloudflareApiToken: '',
+      hasCloudflareApiToken: Boolean(s.cloudflareApiToken),
+      cloudflareApiTokenPreview: maskSecret(s.cloudflareApiToken),
       hasSupabaseAnonKey: Boolean(s.supabaseAnonKey),
       supabaseAnonKeyPreview: maskSecret(s.supabaseAnonKey),
       hasSupabaseServiceRoleKey: Boolean(s.supabaseServiceRoleKey),
@@ -131,6 +151,11 @@ export async function getAdminSettingsView() {
       googleProviderEnabled: Boolean(s.supabaseGoogleEnabled),
       githubProviderEnabled: Boolean(s.supabaseGitHubEnabled),
       smtpConfigured: Boolean(s.smtpEnabled && s.smtpHost && s.smtpUser && s.smtpPassword),
+      cloudflareConfigured: Boolean(s.cloudflareEnabled && s.cloudflareApiToken),
+      cloudflareZoneName: s.cloudflareZoneName || '',
+      oauthConfiguredCount: (s.oauthProviders || []).filter(
+        (p) => p.enabled && p.clientId && p.authorizeUrl && p.tokenUrl
+      ).length,
       totalUsers: db.users.length,
       totalStores: db.stores.length,
       totalTemplates: db.templates.length,
