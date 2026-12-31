@@ -276,17 +276,17 @@ export default function AccountPage() {
 
           <div className="flex flex-wrap gap-2">
             {user.isMerchant || user.role === 'admin' ? (
-              <Link href="/merchant" className="btn-primary text-xs">
+              <Link href="/merchant" className="btn-primary text-sm">
                 <StoreIcon className="h-4 w-4" />
                 {myStoreId ? 'Open Store Editor' : 'Create My Store'}
               </Link>
             ) : (
-              <button onClick={() => scrollToCategory('merchant')} className="btn-primary text-xs">
+              <button onClick={() => scrollToCategory('merchant')} className="btn-primary text-sm">
                 <Sparkles className="h-4 w-4" /> Become a Merchant
               </button>
             )}
             {user.role === 'admin' && (
-              <Link href="/admin" className="btn-secondary text-xs">
+              <Link href="/admin" className="btn-secondary text-sm">
                 <ShieldCheck className="h-4 w-4" /> Admin Panel
               </Link>
             )}
@@ -302,7 +302,7 @@ export default function AccountPage() {
               </p>
               <div className="flex flex-col gap-0.5">
                 {[
-                  { id: 'profile', label: 'Profile', icon: UserIcon },
+                  { id: 'profile', label: 'Devzard Admin', icon: UserIcon },
                   { id: 'appearance', label: 'Appearance', icon: Palette },
                   { id: 'security', label: 'Security', icon: Lock },
                   { id: 'merchant', label: 'Merchant', icon: StoreIcon },
@@ -322,12 +322,12 @@ export default function AccountPage() {
           </aside>
           <section className="flex-1 space-y-8">
 
-        {/* Profile Tab */}
+        {/* Devzard Admin Tab */}
         <div id="profile" className="scroll-mt-24">
           <div className="space-y-6">
             <form onSubmit={handleSaveProfile} className="card-surface space-y-5 p-6">
               <div>
-                <h2 className="text-lg font-extrabold text-dz-text">Profile</h2>
+                <h2 className="text-lg font-extrabold text-dz-text">Devzard Admin</h2>
                 <p className="text-xs text-dz-muted">
                   Update your username, email address, bio, and profile picture.
                 </p>
@@ -368,7 +368,7 @@ export default function AccountPage() {
                         setEmailChangeError('');
                         setEmailChangeState('idle');
                       }}
-                      className="btn-secondary shrink-0 text-xs"
+                      className="btn-secondary shrink-0 text-sm"
                     >
                       <Mail className="h-3.5 w-3.5" /> Change
                     </button>
@@ -454,7 +454,7 @@ export default function AccountPage() {
                           setEmailOtp('');
                           setEmailChangeError('');
                         }}
-                        className="btn-secondary text-xs"
+                        className="btn-secondary text-sm"
                       >
                         Cancel
                       </button>
@@ -491,7 +491,7 @@ export default function AccountPage() {
                   type="button"
                   onClick={requestEmailCode}
                   disabled={emailChangeState !== 'idle'}
-                  className="btn-secondary shrink-0 text-xs"
+                  className="btn-secondary shrink-0 text-sm"
                 >
                   {emailChangeState === 'idle' ? 'Start Change' : <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 </button>
@@ -514,7 +514,7 @@ export default function AccountPage() {
                       type="button"
                       onClick={requestEmailCode}
                       disabled={!emailChangeTarget.trim() || emailChangeState !== 'idle'}
-                      className="btn-primary whitespace-nowrap text-xs"
+                      className="btn-primary whitespace-nowrap text-sm"
                     >
                       <KeyRound className="h-3.5 w-3.5" /> Send Code
                     </button>
