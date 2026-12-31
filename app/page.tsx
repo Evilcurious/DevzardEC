@@ -4,21 +4,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Search,
-  Sparkles,
   Store as StoreIcon,
-  ArrowRight,
   Bookmark,
   Heart,
-  TrendingUp,
   SlidersHorizontal,
-  Globe,
-  Palette,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { StoreCard } from '@/components/StoreCard';
 import { AdBanner } from '@/components/AdBanner';
-import { DevzardLogo } from '@/components/DevzardLogo';
 import { useAuth } from '@/components/AuthProvider';
 import { ROOT_DOMAIN, STORE_CATEGORIES } from '@/lib/constants';
 import type { Ad, StoreWithMeta } from '@/lib/types';
@@ -77,112 +71,34 @@ export default function ExplorePage() {
     <div className="min-h-screen bg-dz-bg text-dz-text">
       <Navbar />
 
-      {/* Monochrome Metallic Hero */}
+      {/* Hero / Landing — search bar starts the page */}
       <section className="dz-hero-bg relative overflow-hidden border-b border-zinc-800 text-white">
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sky-500/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-sky-300 backdrop-blur">
-                <Sparkles className="h-3.5 w-3.5" />
-                Free Online Store Hosting · Free *.{ROOT_DOMAIN} Domain
-              </div>
-              <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                Explore Stores Built on{' '}
-                <span className="bg-gradient-to-r from-white via-zinc-300 to-sky-400 bg-clip-text text-transparent">
-                  Devzard
-                </span>
-              </h1>
-              <p className="max-w-xl text-base text-zinc-300 sm:text-lg">
-                Discover independent shops, bookmark and like your favorites — or upgrade your account to a Merchant
-                and launch your own storefront in minutes.
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                {user ? (
-                  user.isMerchant || user.role === 'admin' || myStoreId ? (
-                    <Link
-                      href="/merchant"
-                      className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
-                    >
-                      <StoreIcon className="h-4 w-4" />
-                      Open Merchant Admin
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/account"
-                      className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
-                    >
-                      <Sparkles className="h-4 w-4" />
-                      Become a Merchant (Free)
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  )
-                ) : (
-                  <Link
-                    href="/register"
-                    className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
-                  >
-                    Launch Free Store
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                )}
-                <Link
-                  href="/templates"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
-                >
-                  <Palette className="h-4 w-4" />
-                  Browse Templates
-                </Link>
-              </div>
-            </div>
-
-            {/* Right emblem + feature grid */}
-            <div className="space-y-4 lg:col-span-5">
-              <div className="flex justify-center lg:justify-end">
-                <DevzardLogo variant="full" size="md" className="shadow-2xl ring-1 ring-white/20" />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {[
-                  { icon: Globe, title: '1 Free Domain', desc: `Claim yourstore.${ROOT_DOMAIN} with instant live routing.` },
-                  { icon: Palette, title: 'Live Store Editor', desc: 'Edit store name, theme, hero & products in real time.' },
-                  { icon: Bookmark, title: 'Bookmark & Like', desc: 'Save favorite shops and track trending creators.' },
-                  { icon: TrendingUp, title: 'Orders Dashboard', desc: 'Built-in cart, checkout & private merchant panel.' },
-                ].map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md transition hover:border-sky-400/40 hover:bg-white/10"
-                  >
-                    <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-sky-400">
-                      <item.icon className="h-4 w-4" />
-                    </div>
-                    <h3 className="text-sm font-bold text-white">{item.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-300">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
+        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+          <div className="mx-auto max-w-2xl">
+            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-sky-300">
+              Explore Stores
+            </p>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-dz-dim" />
+              <input
+                type="text"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search shops, subdomains, or categories..."
+                className="w-full rounded-2xl border border-white/15 bg-white/10 py-3.5 pl-11 pr-4 text-base text-white placeholder:text-zinc-400 backdrop-blur-md outline-none transition focus:border-sky-400/60 focus:bg-white/15"
+              />
             </div>
           </div>
         </div>
       </section>
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6">
-        {/* Explore Search & Filters */}
+        {/* Explore Filters */}
         <section className="card-surface space-y-4 p-4 sm:p-5">
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-dz-dim" />
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search shops, subdomains, or categories..."
-                className="input-field pl-10"
-              />
-            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5 rounded-xl border border-dz-border-strong bg-dz-elevated px-3 py-2">
