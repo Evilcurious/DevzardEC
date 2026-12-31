@@ -294,7 +294,7 @@ export default function AccountPage() {
         </div>
 
         {/* Profile Settings — single section + category bar */}
-        <div className="flex flex-col gap-8 lg:flex-row-reverse">
+        <div className="flex flex-col gap-8 lg:flex-row">
           <aside className="lg:sticky lg:top-24 lg:h-fit lg:w-52 lg:shrink-0">
             <nav className="card-surface p-3">
               <p className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-dz-muted">
@@ -523,18 +523,6 @@ export default function AccountPage() {
               )}
             </div>
 
-            {/* Quick Theme Switcher also visible right inside Profile Settings */}
-            <div className="card-surface space-y-4 p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-extrabold text-dz-text">Quick Theme Switcher</h3>
-                  <p className="text-xs text-dz-muted">
-                    Choose between White, Silver, Black, or pure OLED. Saved automatically to your account.
-                  </p>
-                </div>
-              </div>
-              <ThemeSwitcher />
-            </div>
           </div>
         </div>
 
