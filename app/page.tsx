@@ -83,37 +83,6 @@ export default function ExplorePage() {
         <div className="pointer-events-none absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
-          {/* Become a Merchant — starts the hero */}
-          <div className="mx-auto mb-10 max-w-2xl">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
-                    Merchant Program
-                  </p>
-                  <h2 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
-                    Become a Merchant
-                  </h2>
-                  <p className="mt-1 text-sm text-zinc-300">
-                    Launch your own free storefront with a{' '}
-                    <code className="font-semibold text-white">*.{ROOT_DOMAIN}</code> domain in
-                    minutes.
-                  </p>
-                </div>
-                <Link
-                  href={user && (user.isMerchant || user.role === 'admin' || myStoreId) ? '/merchant' : '/account'}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  {user && (user.isMerchant || user.role === 'admin' || myStoreId)
-                    ? 'Open Merchant Admin'
-                    : 'Become a Merchant (Free)'}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          </div>
-
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-sky-300 backdrop-blur">
@@ -132,6 +101,35 @@ export default function ExplorePage() {
               </p>
 
               <div className="flex flex-wrap gap-3">
+                {user ? (
+                  user.isMerchant || user.role === 'admin' || myStoreId ? (
+                    <Link
+                      href="/merchant"
+                      className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
+                    >
+                      <StoreIcon className="h-4 w-4" />
+                      Open Merchant Admin
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/account"
+                      className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      Become a Merchant (Free)
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  )
+                ) : (
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-sky-400"
+                  >
+                    Launch Free Store
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
                 <Link
                   href="/templates"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
