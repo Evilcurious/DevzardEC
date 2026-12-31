@@ -113,7 +113,7 @@ export function Navbar() {
                     {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
                       navLink('/merchant', 'Merchant Admin', Store)}
                     {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
-                    {user && navLink('/account', 'Admin Panel', UserIcon, true)}
+                    {user && navLink('/account', 'Admin Panel', UserIcon)}
                   </div>
                 </div>
               </>
@@ -191,7 +191,7 @@ export function Navbar() {
             {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
               navLink('/merchant', 'Merchant Admin', Store)}
             {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
-            {user && navLink('/account', 'Admin Panel', UserIcon, true)}
+            {user && navLink('/account', 'Admin Panel', UserIcon)}
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-dz-border pt-3">
             <span className="text-xs font-semibold text-dz-muted">Theme</span>
