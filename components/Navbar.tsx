@@ -7,7 +7,6 @@ import {
   Compass,
   LayoutGrid,
   Store,
-  ShieldCheck,
   User as UserIcon,
   LogOut,
   Menu,
@@ -38,8 +37,11 @@ export function Navbar() {
     router.push('/');
   };
 
-  const navLink = (href: string, label: string, Icon: React.ComponentType<{ className?: string }>) => {
+  const navLink = (href: string, label: string, Icon: React.ComponentType<{ className?: string }>, small = false) => {
     const active = pathname === href || (href !== '/' && pathname.startsWith(href));
+    const sizeCls = small
+      ? 'rounded-lg px-2.5 py-1.5 text-xs gap-1'
+      : 'rounded-xl px-3 py-2 text-sm gap-1.5';
     return (
       <Link
         href={href}
@@ -47,13 +49,13 @@ export function Navbar() {
           setMenuOpen(false);
           setSettingsOpen(false);
         }}
-        className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+        className={`flex items-center font-medium transition ${sizeCls} ${
           active
             ? 'bg-dz-accent text-dz-accent-fg shadow-sm'
             : 'text-dz-muted hover:bg-dz-elevated hover:text-dz-text'
         }`}
       >
-        <Icon className="h-4 w-4" />
+        <Icon className={small ? 'h-3 w-3' : 'h-4 w-4'} />
         {label}
       </Link>
     );
@@ -111,7 +113,7 @@ export function Navbar() {
                     {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
                       navLink('/merchant', 'Merchant Admin', Store)}
                     {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
-                    {user?.role === 'admin' && navLink('/admin', 'Devzard Admin', ShieldCheck)}
+                    {user && navLink('/account', 'Profile', UserIcon, true)}
                   </div>
                 </div>
               </>
@@ -189,7 +191,7 @@ export function Navbar() {
             {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
               navLink('/merchant', 'Merchant Admin', Store)}
             {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
-            {user?.role === 'admin' && navLink('/admin', 'Devzard Admin', ShieldCheck)}
+            {user && navLink('/account', 'Profile', UserIcon, true)}
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-dz-border pt-3">
             <span className="text-xs font-semibold text-dz-muted">Theme</span>

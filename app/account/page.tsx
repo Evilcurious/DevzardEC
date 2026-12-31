@@ -30,14 +30,15 @@ import { useToast } from '@/components/ToastProvider';
 import { ROOT_DOMAIN, providerLabel } from '@/lib/constants';
 import type { StoreWithMeta } from '@/lib/types';
 
-type Tab = 'profile' | 'appearance' | 'security' | 'merchant' | 'saved';
-
 export default function AccountPage() {
   const router = useRouter();
   const { user, loading, refreshAuth, setUser, myStoreId, myStoreSubdomain } = useAuth();
   const { toast } = useToast();
 
-  const [tab, setTab] = useState<Tab>('profile');
+  const scrollToCategory = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
 
   // Profile fields
   const [username, setUsername] = useState('');
@@ -89,7 +90,7 @@ export default function AccountPage() {
   }, [user]);
 
   useEffect(() => {
-    if (tab === 'saved' && user) {
+    if (user) {
       setLoadingSaved(true);
       Promise.all([
         fetch('/api/stores?bookmarked=true', { cache: 'no-store' }).then((r) => r.json()),
@@ -101,7 +102,7 @@ export default function AccountPage() {
         })
         .finally(() => setLoadingSaved(false));
     }
-  }, [tab, user]);
+  }, [user]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -280,7 +281,7 @@ export default function AccountPage() {
                 {myStoreId ? 'Open Store Editor' : 'Create My Store'}
               </Link>
             ) : (
-              <button onClick={() => setTab('merchant')} className="btn-primary text-xs">
+              <button onClick={() => scrollToCategory('merchant')} className="btn-primary text-xs">
                 <Sparkles className="h-4 w-4" /> Become a Merchant
               </button>
             )}
@@ -292,34 +293,37 @@ export default function AccountPage() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-dz-border pb-3">
-          {(
-            [
-              { id: 'profile', label: 'Profile Settings', icon: UserIcon },
-              { id: 'appearance', label: 'Appearance & Theme', icon: Palette },
-              { id: 'security', label: 'Password & Security', icon: Lock },
-              { id: 'merchant', label: 'Merchant Status', icon: StoreIcon },
-              { id: 'saved', label: 'Bookmarks & Likes', icon: Bookmark },
-            ] as { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[]
-          ).map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                tab === t.id
-                  ? 'bg-dz-accent text-dz-accent-fg shadow-sm'
-                  : 'border border-dz-border bg-dz-surface text-dz-muted hover:bg-dz-elevated hover:text-dz-text'
-              }`}
-            >
-              <t.icon className="h-4 w-4" />
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {/* Profile Settings — single section + category bar */}
+        <div className="flex flex-col gap-8 lg:flex-row-reverse">
+          <aside className="lg:sticky lg:top-24 lg:h-fit lg:w-52 lg:shrink-0">
+            <nav className="card-surface p-3">
+              <p className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-dz-muted">
+                Categories
+              </p>
+              <div className="flex flex-col gap-0.5">
+                {[
+                  { id: 'profile', label: 'Profile', icon: UserIcon },
+                  { id: 'appearance', label: 'Appearance', icon: Palette },
+                  { id: 'security', label: 'Security', icon: Lock },
+                  { id: 'merchant', label: 'Merchant', icon: StoreIcon },
+                  { id: 'saved', label: 'Saved', icon: Bookmark },
+                ].map((c) => (
+                  <a
+                    key={c.id}
+                    href={`#${c.id}`}
+                    className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold text-dz-muted transition hover:bg-dz-elevated hover:text-dz-text"
+                  >
+                    <c.icon className="h-4 w-4" />
+                    {c.label}
+                  </a>
+                ))}
+              </div>
+            </nav>
+          </aside>
+          <section className="flex-1 space-y-8">
 
         {/* Profile Tab */}
-        {tab === 'profile' && (
+        <div id="profile" className="scroll-mt-24">
           <div className="space-y-6">
             <form onSubmit={handleSaveProfile} className="card-surface space-y-5 p-6">
               <div>
@@ -532,10 +536,10 @@ export default function AccountPage() {
               <ThemeSwitcher />
             </div>
           </div>
-        )}
+        </div>
 
         {/* Dedicated Appearance & Theme Tab */}
-        {tab === 'appearance' && (
+        <div id="appearance" className="scroll-mt-24">
           <div className="card-surface space-y-5 p-6">
             <div>
               <h2 className="text-lg font-extrabold text-dz-text">Appearance &amp; Theme</h2>
@@ -546,10 +550,10 @@ export default function AccountPage() {
             </div>
             <ThemeSwitcher />
           </div>
-        )}
+        </div>
 
         {/* Security Tab */}
-        {tab === 'security' && (
+        <div id="security" className="scroll-mt-24">
           <form onSubmit={handleChangePassword} className="card-surface space-y-5 p-6">
             <div>
               <h2 className="text-lg font-extrabold text-dz-text">Change Password</h2>
@@ -612,10 +616,10 @@ export default function AccountPage() {
               </button>
             </div>
           </form>
-        )}
+        </div>
 
         {/* Merchant Tab */}
-        {tab === 'merchant' && (
+        <div id="merchant" className="scroll-mt-24">
           <div className="card-surface overflow-hidden">
             {user.isMerchant || user.role === 'admin' ? (
               <div className="p-6 sm:p-8">
@@ -697,10 +701,10 @@ export default function AccountPage() {
               </div>
             )}
           </div>
-        )}
+        </div>
 
         {/* Saved Tab */}
-        {tab === 'saved' && (
+        <div id="saved" className="scroll-mt-24">
           <div className="space-y-8">
             {loadingSaved ? (
               <div className="flex justify-center py-12">
@@ -745,7 +749,9 @@ export default function AccountPage() {
               </>
             )}
           </div>
-        )}
+        </div>
+        </section>
+      </div>
       </main>
       <Footer />
     </div>
