@@ -1,6 +1,6 @@
 export type UserRole = 'user' | 'admin';
 
-export type AppTheme = 'white' | 'silver' | 'black' | 'oled';
+export type AppTheme = 'white' | 'silver' | 'black' | 'oled' | 'green' | 'blue' | 'midnight' | 'rose';
 
 export type TemplateId = string;
 

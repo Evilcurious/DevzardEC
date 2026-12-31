@@ -31,7 +31,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
               type="button"
               onClick={() => handleSelect(t.id, t.name)}
               title={`${t.name} theme`}
-              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold transition ${
                 active
                   ? 'bg-dz-accent text-dz-accent-fg shadow-sm'
                   : 'text-dz-muted hover:text-dz-text'
@@ -99,7 +99,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
               }}
             >
               <div>
-                <p className="text-sm font-extrabold">{t.name}</p>
+                <p className="text-sm font-semibold">{t.name}</p>
                 <p className="text-[11px] opacity-70">{t.tagline}</p>
               </div>
               {active && (

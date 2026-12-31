@@ -26,10 +26,10 @@ export async function PATCH(req: Request) {
     const nextEmail = user.email;
     const nextBio = body.bio !== undefined ? String(body.bio).trim().slice(0, 300) : user.bio;
     const nextAvatarUrl = body.avatarUrl !== undefined ? sanitizeUrl(String(body.avatarUrl)) : user.avatarUrl;
-    const validThemes = new Set(['white', 'silver', 'black', 'oled']);
+    const validThemes = new Set(['white', 'silver', 'black', 'oled', 'green', 'blue', 'midnight', 'rose']);
     const nextTheme =
       body.preferredTheme !== undefined && validThemes.has(String(body.preferredTheme))
-        ? (String(body.preferredTheme) as 'white' | 'silver' | 'black' | 'oled')
+        ? (String(body.preferredTheme) as 'white' | 'silver' | 'black' | 'oled' | 'green' | 'blue' | 'midnight' | 'rose')
         : user.preferredTheme;
 
     if (nextUsername.length < 3) {

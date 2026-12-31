@@ -84,6 +84,82 @@
   color-scheme: dark;
 }
 
+[data-theme='green'] {
+  --dz-bg: #eef5ee;
+  --dz-bg-subtle: #e3ece4;
+  --dz-surface: #f4f8f4;
+  --dz-surface-elevated: #e8f0e9;
+  --dz-border: #c9d9cf;
+  --dz-border-strong: #a8c3b0;
+  --dz-text: #14241a;
+  --dz-text-muted: #4a5d50;
+  --dz-text-subtle: #6b7d70;
+  --dz-accent: #15803d;
+  --dz-accent-fg: #ffffff;
+  --dz-accent-hover: #166534;
+  --dz-cyan: #16a34a;
+  --dz-nav: rgba(238, 245, 238, 0.88);
+  --dz-hero-bg: linear-gradient(135deg, #14241a 0%, #1e3a28 55%, #2d5a3d 100%);
+  color-scheme: light;
+}
+
+[data-theme='blue'] {
+  --dz-bg: #eef4fb;
+  --dz-bg-subtle: #e2ecf7;
+  --dz-surface: #f5f9fd;
+  --dz-surface-elevated: #e8f1fa;
+  --dz-border: #c5d6ec;
+  --dz-border-strong: #9db8d6;
+  --dz-text: #0c1c2c;
+  --dz-text-muted: #41597a;
+  --dz-text-subtle: #647c9a;
+  --dz-accent: #1d4ed8;
+  --dz-accent-fg: #ffffff;
+  --dz-accent-hover: #1e40af;
+  --dz-cyan: #0ea5e9;
+  --dz-nav: rgba(238, 244, 251, 0.88);
+  --dz-hero-bg: linear-gradient(135deg, #0c1c2c 0%, #1e3a5f 55%, #2d5a8a 100%);
+  color-scheme: light;
+}
+
+[data-theme='midnight'] {
+  --dz-bg: #0a1020;
+  --dz-bg-subtle: #0f1628;
+  --dz-surface: #121a2e;
+  --dz-surface-elevated: #1a2340;
+  --dz-border: #2a3550;
+  --dz-border-strong: #3d4a6b;
+  --dz-text: #e8ecf4;
+  --dz-text-muted: #9aa8c4;
+  --dz-text-subtle: #6b7896;
+  --dz-accent: #60a5fa;
+  --dz-accent-fg: #0a1020;
+  --dz-accent-hover: #93c5fd;
+  --dz-cyan: #38bdf8;
+  --dz-nav: rgba(10, 16, 32, 0.92);
+  --dz-hero-bg: linear-gradient(135deg, #0a1020 0%, #1a2340 55%, #2a3550 100%);
+  color-scheme: dark;
+}
+
+[data-theme='rose'] {
+  --dz-bg: #fdf2f4;
+  --dz-bg-subtle: #fbe9ec;
+  --dz-surface: #fff7f9;
+  --dz-surface-elevated: #fceaef;
+  --dz-border: #eccfd6;
+  --dz-border-strong: #d8a9b6;
+  --dz-text: #3d1a22;
+  --dz-text-muted: #7a5460;
+  --dz-text-subtle: #9a7680;
+  --dz-accent: #be123c;
+  --dz-accent-fg: #ffffff;
+  --dz-accent-hover: #9f1239;
+  --dz-cyan: #f43f5e;
+  --dz-nav: rgba(253, 242, 244, 0.88);
+  --dz-hero-bg: linear-gradient(135deg, #3d1a22 0%, #6b2a36 55%, #9f4050 100%);
+  color-scheme: light;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -176,7 +252,8 @@
 
 /* Harmonize subtle helper colors inside silver / black / oled */
 [data-theme='black'] .dz-themed select option,
-[data-theme='oled'] .dz-themed select option {
+[data-theme='oled'] .dz-themed select option,
+[data-theme='midnight'] .dz-themed select option {
   background-color: #141418;
   color: #f4f4f5;
 }

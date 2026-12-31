@@ -532,8 +532,9 @@ export default function AccountPage() {
             <div>
               <h2 className="text-lg font-extrabold text-dz-text">Appearance &amp; Theme</h2>
               <p className="text-xs text-dz-muted">
-                Personalize Devzard with White, brushed Silver, deep Black, or pure true #000000 OLED mode. Your
-                preference is saved to your account and synced across visits.
+                Personalize Devzard with White, brushed Silver, deep Black, pure true #000000 OLED, Forest Green,
+                Ocean Blue, Midnight navy, or soft Rose. Your preference is saved to your account and synced across
+                visits.
               </p>
             </div>
             <ThemeSwitcher />

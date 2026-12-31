@@ -14,9 +14,9 @@ const themeInitScript = `
 (function() {
   try {
     var t = localStorage.getItem('devzard_theme') || 'white';
-    if (['white','silver','black','oled'].indexOf(t) === -1) t = 'white';
+    if (['white','silver','black','oled','green','blue','midnight','rose'].indexOf(t) === -1) t = 'white';
     document.documentElement.setAttribute('data-theme', t);
-    if (t === 'black' || t === 'oled') document.documentElement.classList.add('dark');
+    if (t === 'black' || t === 'oled' || t === 'midnight') document.documentElement.classList.add('dark');
   } catch (e) {}
 })();
 `;

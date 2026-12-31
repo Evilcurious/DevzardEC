@@ -53,9 +53,58 @@ export const APP_THEMES: {
     previewBorder: '#1e1e23',
     isDark: true,
   },
+  {
+    id: 'green',
+    name: 'Forest Green',
+    tagline: 'Calm natural green light',
+    previewBg: '#eef5ee',
+    previewSurface: '#e3ece4',
+    previewText: '#14241a',
+    previewBorder: '#c9d9cf',
+    isDark: false,
+  },
+  {
+    id: 'blue',
+    name: 'Ocean Blue',
+    tagline: 'Cool crisp sky blue',
+    previewBg: '#eef4fb',
+    previewSurface: '#e2ecf7',
+    previewText: '#0c1c2c',
+    previewBorder: '#c5d6ec',
+    isDark: false,
+  },
+  {
+    id: 'midnight',
+    name: 'Midnight',
+    tagline: 'Deep navy dark mode',
+    previewBg: '#0a1020',
+    previewSurface: '#121a2e',
+    previewText: '#e8ecf4',
+    previewBorder: '#2a3550',
+    isDark: true,
+  },
+  {
+    id: 'rose',
+    name: 'Rose',
+    tagline: 'Warm soft rose light',
+    previewBg: '#fdf2f4',
+    previewSurface: '#fbe9ec',
+    previewText: '#3d1a22',
+    previewBorder: '#eccfd6',
+    isDark: false,
+  },
 ];
 
-const VALID_THEMES = new Set<AppTheme>(['white', 'silver', 'black', 'oled']);
+const VALID_THEMES = new Set<AppTheme>([
+  'white',
+  'silver',
+  'black',
+  'oled',
+  'green',
+  'blue',
+  'midnight',
+  'rose',
+]);
 
 interface ThemeContextValue {
   theme: AppTheme;
@@ -74,7 +123,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 function applyDomTheme(t: AppTheme) {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-theme', t);
-  if (t === 'black' || t === 'oled') {
+  if (t === 'black' || t === 'oled' || t === 'midnight') {
     document.documentElement.classList.add('dark');
   } else {
     document.documentElement.classList.remove('dark');
