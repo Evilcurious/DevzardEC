@@ -64,7 +64,10 @@ export async function getAuthProviderAvailability(): Promise<AuthProviderAvailab
     configured: c.configured,
     google: c.googleEnabled,
     github: c.githubEnabled,
-    emailPassword: c.emailPasswordEnabled,
+    // Email + password is always offered: through Supabase when configured
+    // (respecting the admin toggle), or via local password accounts when
+    // Supabase is not configured — so the platform is always bootstrappable.
+    emailPassword: c.configured ? c.emailPasswordEnabled : true,
     emailOtp: c.otpEnabled,
     signup: c.signupEnabled,
   };

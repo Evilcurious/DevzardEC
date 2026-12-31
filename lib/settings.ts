@@ -95,7 +95,12 @@ export async function getPublicPlatformConfig() {
       configured,
       google: configured && Boolean(s.supabaseGoogleEnabled),
       github: configured && Boolean(s.supabaseGitHubEnabled),
-      emailPassword: configured && Boolean(s.supabaseEmailPasswordEnabled),
+      // Email + password is always available: when Supabase is configured it
+      // routes through Supabase Auth (respecting the admin toggle), and when
+      // Supabase is NOT configured it falls back to local password accounts
+      // (the seeded admin/merchant accounts and locally-created users), so the
+      // platform is always bootstrappable without any external auth set up.
+      emailPassword: configured ? Boolean(s.supabaseEmailPasswordEnabled) : true,
       emailOtp: configured && Boolean(s.supabaseEmailOtpEnabled),
       signup: configured && Boolean(s.supabaseEmailSignupEnabled && s.registrationEnabled),
       redirectUri: `${baseUrl}/api/auth/callback`,
