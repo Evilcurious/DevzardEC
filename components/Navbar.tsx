@@ -85,6 +85,8 @@ export function Navbar() {
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-1 md:flex">
+          {navLink('/', 'Explore', Compass)}
+          {navLink('/templates', 'Templates', LayoutGrid)}
           {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
           <div className="relative">
             <button
@@ -106,17 +108,15 @@ export function Navbar() {
                     Others
                   </p>
                   <div className="flex flex-col gap-0.5">
-                    {navLink('/', 'Explore', Compass)}
-                    {navLink('/templates', 'Templates', LayoutGrid)}
+                    {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
+                      navLink('/merchant', 'Merchant Admin', Store)}
+                    {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
+                    {user?.role === 'admin' && navLink('/admin', 'Devzard Admin', ShieldCheck)}
                   </div>
                 </div>
               </>
             )}
           </div>
-          {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
-            navLink('/merchant', 'Merchant Admin', Store)}
-          {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
-          {user?.role === 'admin' && navLink('/admin', 'Devzard Admin', ShieldCheck)}
         </nav>
 
         {/* Auth Actions */}
@@ -179,13 +179,13 @@ export function Navbar() {
       {menuOpen && (
         <div className="animate-fade-in border-t border-dz-border bg-dz-surface px-4 py-4 md:hidden">
           <div className="flex flex-col gap-1">
-            {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
-            <p className="px-1 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-dz-muted">
-              Others
-            </p>
             {navLink('/', 'Explore Stores', Compass)}
             {navLink('/templates', 'Templates', LayoutGrid)}
+            {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
             {user && navLink('/account', 'My Account', UserIcon)}
+            <p className="px-1 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-dz-muted">
+              Settings · Others
+            </p>
             {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
               navLink('/merchant', 'Merchant Admin', Store)}
             {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
