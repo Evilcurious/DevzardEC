@@ -30,6 +30,17 @@ module.exports = {
           500: '#0ea5e9',
           600: '#0284c7',
         },
+        // Bewelz jewelry store palette (umber/gold/cream/stone) — used by the Bewelz template
+        bewelz: {
+          noir: '#111111',
+          umber: '#332c1c',
+          gold: '#dc9a0e',
+          bronze: '#875a00',
+          amber: '#ffb74b',
+          cream: '#faf7f1',
+          stone: '#5e5a53',
+          edge: '#e6e3de',
+        },
         // Theme-aware semantic tokens
         dz: {
           bg: 'var(--dz-bg)',

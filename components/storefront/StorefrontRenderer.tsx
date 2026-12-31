@@ -36,6 +36,7 @@ import { AdBanner } from '@/components/AdBanner';
 import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
 import { DijlaStorefront } from './DijlaStorefront';
+import { BewelzStorefront } from './BewelzStorefront';
 
 interface StorefrontRendererProps {
   store: Store;
@@ -274,6 +275,19 @@ export function StorefrontRenderer({
         store={store}
         products={products}
         ads={ads}
+        previewMode={previewMode}
+        initialLiked={initialLiked}
+        initialBookmarked={initialBookmarked}
+      />
+    );
+  }
+
+  // Render the exact Bewelz jewelry homepage for the Bewelz template (bewelz branch).
+  if (isBewelz) {
+    return (
+      <BewelzStorefront
+        store={store}
+        products={products}
         previewMode={previewMode}
         initialLiked={initialLiked}
         initialBookmarked={initialBookmarked}
