@@ -83,6 +83,20 @@ export default function ExplorePage() {
         <div className="pointer-events-none absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
+          {/* Search bar starts the hero */}
+          <div className="mx-auto mb-10 max-w-2xl">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-dz-dim" />
+              <input
+                type="text"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search shops, subdomains, or categories..."
+                className="w-full rounded-2xl border border-white/15 bg-white/10 py-3.5 pl-11 pr-4 text-base text-white placeholder:text-zinc-400 backdrop-blur-md outline-none transition focus:border-sky-400/60 focus:bg-white/15"
+              />
+            </div>
+          </div>
+
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-sky-300 backdrop-blur">
@@ -173,15 +187,9 @@ export default function ExplorePage() {
         {/* Explore Search & Filters */}
         <section className="card-surface space-y-4 p-4 sm:p-5">
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-dz-dim" />
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search shops, subdomains, or categories..."
-                className="input-field pl-10"
-              />
+            <div className="flex items-center gap-2 text-xs font-semibold text-dz-muted">
+              <Search className="h-3.5 w-3.5" />
+              Filters
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

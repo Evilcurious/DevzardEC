@@ -87,7 +87,6 @@ export function Navbar() {
         <nav className="hidden items-center gap-1 md:flex">
           {navLink('/', 'Explore', Compass)}
           {navLink('/templates', 'Templates', LayoutGrid)}
-          {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
           <div className="relative">
             <button
               onClick={() => setSettingsOpen((o) => !o)}
@@ -108,6 +107,7 @@ export function Navbar() {
                     Others
                   </p>
                   <div className="flex flex-col gap-0.5">
+                    {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
                     {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
                       navLink('/merchant', 'Merchant Admin', Store)}
                     {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
@@ -181,11 +181,11 @@ export function Navbar() {
           <div className="flex flex-col gap-1">
             {navLink('/', 'Explore Stores', Compass)}
             {navLink('/templates', 'Templates', LayoutGrid)}
-            {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
             {user && navLink('/account', 'My Account', UserIcon)}
             <p className="px-1 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-dz-muted">
               Settings · Others
             </p>
+            {isMerchant && navLink('/changelog', 'Changelog', ScrollText)}
             {user && (user.isMerchant || user.role === 'admin' || myStoreId) &&
               navLink('/merchant', 'Merchant Admin', Store)}
             {user?.role === 'admin' && navLink('/template-maker', 'Template Maker', BookOpen)}
